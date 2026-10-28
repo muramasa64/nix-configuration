@@ -3,7 +3,8 @@
   programs.starship = {
     enable = true;
     settings = {
-      format = "[](red)$os$username[](bg:peach fg:red)$directory[](bg:yellow fg:peach)\${custom.starship-jj}[](fg:yellow bg:green)$c$rust$golang$nodejs$php$java$kotlin$haskell$python[](fg:green bg:sapphire)$conda[](fg:sapphire bg:lavender)$time[ ](fg:lavender)$cmd_duration$line_break$character";
+      # format = "[](red)$os$username[](bg:peach fg:red)$directory[](bg:yellow fg:peach)\${custom.starship-jj}[](fg:yellow bg:green)$c$rust$golang$nodejs$php$java$kotlin$haskell$python[](fg:green bg:sapphire)$conda[](fg:sapphire bg:lavender)$time[ ](fg:lavender)$cmd_duration$line_break$character";
+      format = "[](red)$os$username[](bg:peach fg:red)$directory[](bg:yellow fg:peach)[](fg:yellow bg:green)$c$rust$golang$nodejs$php$java$kotlin$haskell$python[](fg:green bg:sapphire)$conda[](fg:sapphire bg:lavender)$time[ ](fg:lavender)$cmd_duration$line_break$character";
 
       palette = "catppuccin_mocha";
 
@@ -58,14 +59,14 @@
         truncation_symbol = "…/";
       };
 
-      custom.starship-jj = {
-        command = "prompt";
-        description = "shell を starship-jj 自身に差し替えているため when にコマンドは書けない。jj repo 外では starship-jj が exit 1 を返し、starship が出力を捨てるので when = true で足りる";
-        ignore_timeout = true;
-        shell = ["starship-jj" "--ignore-working-copy" "starship"];
-        use_stdin = false;
-        when = true;
-      };
+      # custom.starship-jj = {
+      #   command = "prompt";
+      #   description = "shell を starship-jj 自身に差し替えているため when にコマンドは書けない。jj repo 外では starship-jj が exit 1 を返し、starship が出力を捨てるので when = true で足りる";
+      #   ignore_timeout = true;
+      #   shell = ["starship-jj" "--ignore-working-copy" "starship"];
+      #   use_stdin = false;
+      #   when = true;
+      # };
 
       c = {
         format = "[[ $symbol( $version) ](fg:crust bg:green)]($style)";
