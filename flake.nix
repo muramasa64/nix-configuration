@@ -17,10 +17,10 @@
     };
     flake-parts.url = "github:hercules-ci/flake-parts";
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
-    starship-jj = {
-      url = "gitlab:lanastara_foss/starship-jj";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # starship-jj = {
+    #   url = "gitlab:lanastara_foss/starship-jj";
+    #   inputs.nixpkgs.follows = "nixpkgs";
+    # };
     asana-omnifocus-sync = {
       url = "github:muramasa64/asana-omnifocus-sync";
       inputs.nixpkgs.follows = "nixpkgs";

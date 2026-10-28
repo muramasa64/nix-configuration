@@ -4,7 +4,7 @@
     enable = true;
     settings = {
       # format = "[](red)$os$username[](bg:peach fg:red)$directory[](bg:yellow fg:peach)\${custom.starship-jj}[](fg:yellow bg:green)$c$rust$golang$nodejs$php$java$kotlin$haskell$python[](fg:green bg:sapphire)$conda[](fg:sapphire bg:lavender)$time[ ](fg:lavender)$cmd_duration$line_break$character";
-      format = "[](red)$os$username[](bg:peach fg:red)$directory[](bg:yellow fg:peach)[](fg:yellow bg:green)$c$rust$golang$nodejs$php$java$kotlin$haskell$python[](fg:green bg:sapphire)$conda[](fg:sapphire bg:lavender)$time[ ](fg:lavender)$cmd_duration$line_break$character";
+      format = "[](red)$os$username[](bg:peach fg:red)$directory[](bg:yellow fg:peach)[](fg:yellow bg:green)$c$rust$golang$nodejs$php$java$kotlin$haskell$python[](fg:green bg:sapphire)$nix_shell[](fg:sapphire bg:lavender)$time[ ](fg:lavender)$cmd_duration$line_break$character";
 
       palette = "catppuccin_mocha";
 
@@ -140,11 +140,10 @@
         symbol = "";
       };
 
-      conda = {
-        format = "[$symbol$environment ]($style)";
-        ignore_base = false;
+      nix_shell = {
+        format = "[$symbol$state(\($name\))]($style)";
         style = "fg:crust bg:sapphire";
-        symbol = "  ";
+        impure_msg = "";
       };
 
       time = {

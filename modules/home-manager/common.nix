@@ -31,7 +31,7 @@
   };
 
   home.packages = with pkgs; [
-    inputs.starship-jj.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # inputs.starship-jj.packages.${pkgs.stdenv.hostPlatform.system}.default
     bash
     bat
     comma
@@ -64,7 +64,7 @@
   ];
 
   xdg.configFile = {
-    "starship-jj".source = ../../config/starship-jj;
+    # "starship-jj".source = ../../config/starship-jj;
     "nvim".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/repos/dotfiles-nvim";
   };
 
