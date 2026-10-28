@@ -41,7 +41,7 @@
       };
 
       revset-aliases = {
-        "immutable_heads()" = "builtin_immutable_heads() | (trunk().. & ~mine())";
+        "immutable_heads()" = "builtin_immutable_heads() | (trunk().. & ~mine()) | merges() | remote_bookmarks()";
       };
 
       colors = {
