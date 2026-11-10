@@ -30,6 +30,10 @@ in
         ${pkgs.herdr}/bin/herdr server reload-config >/dev/null 2>&1 || true
       '';
     };
+    # ログイン扱いになるか不明なため -l を明示する
+    "herdr-core/config.toml".text = ''
+      shell = ["${profileBin}/fish", "-l"]
+    '';
     # Herdr アプリの設定画面から保存できるよう、書き込めるリンクにする
     "herdr-app/settings.json" = appConfig "settings.json";
     "herdr-app/keys.json" = appConfig "keys.json";
