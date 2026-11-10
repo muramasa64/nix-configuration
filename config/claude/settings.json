@@ -118,5 +118,6 @@
     "claude-opus-5-5": {
       "effortLevel": "high"
     }
-  }
+  },
+  "hooks": {"SessionStart":[{"matcher":"^(startup|resume|clear|compact|fork)$","hooks":[{"type":"command","command":"bash '/Users/isobe/.claude/hooks/herdr-agent-state.sh' session","timeout":10}]}]}
 }

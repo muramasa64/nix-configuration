@@ -44,6 +44,7 @@
     casks = [
       "bruno"
       "devtoys"
+      "herdr-app"
       "microsoft-edge"
       "orbstack"
       "windows-app"

@@ -1,0 +1,169 @@
+onboarding = false
+# herdr configuration
+# ~/.config/tmux/tmux.conf からの移植 (2026-07-02)
+# tmux の概念対応: pane=pane / window=tab / session=workspace
+# 反映方法: このファイル保存後に `herdr server reload-config`
+
+# ─────────────────────────────────────────────────────────────
+# テーマ
+# tmux: set -g @plugin "arcticicestudio/nord-tmux" → Herdr 内蔵 nord テーマ
+# ─────────────────────────────────────────────────────────────
+[theme]
+name = "catppuccin"
+auto_switch = false
+
+# ─────────────────────────────────────────────────────────────
+# ターミナル / シェル
+# tmux: set -g default-shell __SHELL__
+#       set-option -g default-command "reattach-to-user-namespace -l fish"
+# macOS の reattach-to-user-namespace は Herdr では不要。
+# shell_mode="auto" は macOS でログインシェル起動になり、旧 -l (login) 相当。
+# ─────────────────────────────────────────────────────────────
+[terminal]
+default_shell = "__SHELL__"
+shell_mode = "auto"
+# tmux popup が #{pane_current_path} を使っていたのに合わせ、新規 pane/tab は元 pane の cwd を継承。
+# new_cwd は pane/tab/workspace 共通の単一キーなので、workspace だけ $HOME 起動にする分は
+# [[keys.command]] の new_workspace 差し替え (下部) で実現している。
+new_cwd = "follow"
+
+# ─────────────────────────────────────────────────────────────
+# キーバインド
+# tmux の prefix と各 bind を移植。Herdr のデフォルトと衝突するものは明示的に再割り当て。
+# ─────────────────────────────────────────────────────────────
+[keys]
+# tmux: set -g prefix C-t
+prefix = "ctrl+t"
+
+# --- ワークスペース (tmux の session) ---
+# 組み込みの new_workspace は new_cwd="follow" に従い元 pane の cwd を継承してしまう。
+# 新規 workspace だけ $HOME 起動にしたいので、既定キーを解放して
+# 下部の [[keys.command]] (herdr workspace create --cwd "$HOME") に差し替える。
+new_workspace = ""
+
+# --- タブ (tmux の window) ---
+new_tab = "prefix+n"           # tmux: bind n new-window
+previous_tab = "prefix+h"      # tmux: bind h previous-window
+next_tab = "prefix+k"          # tmux: bind k next-window
+rename_tab = "prefix+g"        # tmux: bind g command-prompt (rename window)
+close_tab = "prefix+shift+k"   # tmux: bind K kill-window ※confirm-before 相当は無し
+goto = "prefix+l"              # tmux: bind l choose-window (最も近いのは goto の一覧ジャンプ)
+# 数字での直接タブ切替 (Herdr デフォルト、便利なので残す)
+switch_tab = "prefix+1..9"
+
+# --- ペイン ---
+# tmux: bind | split-window -h  (左右分割 / 縦の仕切り)
+# Herdr の split_vertical = 縦の仕切り(左右)。minus は横の仕切り(上下)なので tmux の " に相当し既定のまま。
+split_vertical = "prefix+|"    # ※'|' が端末で不安定な場合は "prefix+v" に変更
+# split_horizontal = "prefix+minus"  # tmux 既定の " (上下分割) 相当、そのまま利用
+
+# tmux: bind Tab / bind BTab select-pane (ペイン循環) — Herdr 既定と一致
+cycle_pane_next = "prefix+tab"
+cycle_pane_previous = "prefix+shift+tab"
+
+# tmux では h/j/k/l をタブ移動に使い、ペイン移動は Tab 循環のみだった。
+# そのため Herdr 既定の vim 風方向ペインフォーカス(h/j/k/l)は衝突するので無効化。
+# 方向フォーカスを使いたくなったら、下記に別キー(例 "prefix+alt+h")を割り当てる。
+focus_pane_left = ""
+focus_pane_down = ""
+focus_pane_up = ""
+focus_pane_right = ""
+# close_pane = "prefix+x"  # tmux 既定 x と一致、そのまま
+# zoom = "prefix+z"        # tmux 既定 z と一致、そのまま
+
+# --- リロード / リサイズ / デタッチ ---
+reload_config = "prefix+r"     # tmux: bind r source-file (設定リロード) ※自動リロードは無し
+resize_mode = "prefix+shift+r" # prefix+r をリロードに譲ったため移動
+detach = "prefix+d"            # tmux 既定 d に合わせる (Herdr 既定は prefix+q)
+
+next_agent = "prefix+."
+previous_agent = "prefix+,"
+
+# --- カスタムコマンド: herdr-file-viewer プラグイン起動 (popup) ---
+[[keys.command]]
+key = "prefix+f"
+type = "popup"
+description = "File Viewer"
+width = "90%"
+height = "90%"
+command = '''PLUGIN_DIR="$(herdr plugin list --json | jq -r '.result.plugins[] | select(.plugin_id=="herdr-file-viewer") | .plugin_root')" && CONFIG_DIR="$(herdr plugin config-dir herdr-file-viewer)" && HERDR_PLUGIN_CONFIG_DIR="$CONFIG_DIR" exec "$PLUGIN_DIR/target/release/herdr-file-viewer"'''
+
+[[keys.command]]
+key = "prefix+shift+f"
+type = "shell"
+command = "herdr plugin action invoke open-file-viewer-tab --plugin herdr-file-viewer"
+
+# --- カスタムコマンド: 新規 workspace を $HOME 起動 ---
+# 組み込み new_workspace (既定 prefix+shift+n) の代替。上部で new_workspace = "" にして解放済み。
+[[keys.command]]
+key = "prefix+shift+n"
+type = "shell"
+description = "New Workspace ($HOME)"
+command = 'herdr workspace create --cwd "$HOME" --focus'
+
+# --- カスタムコマンド: hunk (hunk.dev) 起動 (popup) ---
+# フォーカス中 pane の cwd で作業ツリーの差分をポップアップTUIで表示。
+[[keys.command]]
+key = "prefix+shift+h"
+type = "popup"
+description = "Hunk Diff Viewer"
+width = "90%"
+height = "90%"
+command = '''exec "__HUNK__" diff'''
+
+# --- カスタムコマンド: Claude ポップアップの代替 ---
+# tmux: bind y … display-popup で claude を起動していた。
+# Herdr は type="pane" で一時ペインに claude を起動 (終了で自動クローズ)。
+# ※tmux 版のような「ディレクトリ毎の永続セッション」ではない点に注意。
+#   Herdr はエージェント状態をネイティブに追跡するため、通常は新規ペインで claude 起動で十分。
+[[keys.command]]
+key = "prefix+y"
+type = "pane"
+command = "claude"
+
+# --- カスタムコマンド: 要対応エージェントペインへの巡回フォーカス ---
+# blocked 優先、なければ done(未読)のエージェントペインへ順にフォーカスを移す。
+# type="pane" は一時ペインでスクリプトを実行し、終了時に自動クローズされる。
+[[keys.command]]
+key = "prefix+shift+u"
+type = "pane"
+command = "__HOME__/bin/herdr-unread"
+
+# ─────────────────────────────────────────────────────────────
+# UI / マウス
+# tmux: set -g mouse on → Herdr は mouse_capture=true が既定 (明示)
+# ─────────────────────────────────────────────────────────────
+[ui]
+mouse_capture = true
+mouse_scroll_lines = 3
+confirm_close = true   # workspace クローズ時に確認 (tmux の confirm-before に近い挙動)
+prompt_new_tab_name = false
+
+# エージェント完了/要対応の通知。tmux の monitor-bell/bell-action の後継。
+# 既存の Claude Code 通知フック(notify_completion系)と重複する可能性があるため既定(off)。
+# Herdr ネイティブ通知に一本化したい場合は下記を有効化:
+# [ui.toast]
+# delivery = "terminal"   # Ghostty にデスクトップ通知を依頼
+# [ui.sound]
+# enabled = true
+
+# ─────────────────────────────────────────────────────────────
+# 実験的機能: 日本語 IME (azooKey)
+# NOTE: switch_ascii_input_source_in_prefix は azooKey 環境では逆効果だった。
+#   prefix モード終了時に入力ソースを「復元」する際、日本語IMEがONに戻り、
+#   goto(prefix+l) 等のオーバーレイや後続コマンドが IME に飲まれてしまう。
+#   Ctrl-t prefix は IME 状態に関わらず届くため、このハックは不要。無効のままにする。
+# ─────────────────────────────────────────────────────────────
+[experimental]
+switch_ascii_input_source_in_prefix = false
+# Claude Code 等の TUI で IME 変換候補ウィンドウの追従が切れる場合は下記を検討:
+# reveal_hidden_cursor_for_cjk_ime = true
+# cjk_ime_agents = ["claude"]
+
+# ─────────────────────────────────────────────────────────────
+# スクロールバック
+# tmux: set-option -g history-limit 10000 (行) → Herdr はバイト指定。
+# 既定 10MB は 1万行より十分大きいためそのまま。厳密に絞りたい場合のみ設定。
+# ─────────────────────────────────────────────────────────────
+# [advanced]
+# scrollback_limit_bytes = 10000000

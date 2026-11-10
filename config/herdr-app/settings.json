@@ -1,0 +1,11 @@
+{
+  "zoom": 1,
+  "sounds": {
+    "enabled": true
+  },
+  "font": "UDEV Gothic 35NF",
+  "font_size": 16,
+  "minimum_contrast": 1,
+  "theme": "ayu-mirage",
+  "telemetry": false
+}
