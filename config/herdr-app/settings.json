@@ -7,5 +7,7 @@
   "font_size": 16,
   "minimum_contrast": 1,
   "theme": "ayu-mirage",
-  "telemetry": false
+  "telemetry": false,
+  "ui_font": "UDEV Gothic 35NF",
+  "appearance": "dark"
 }
