@@ -1,7 +1,7 @@
 {
   "zoom": 1,
   "sounds": {
-    "enabled": true
+    "enabled": false
   },
   "font": "UDEV Gothic 35NF",
   "font_size": 16,
