@@ -35,7 +35,7 @@
       "ghostty"
       "karabiner-elements"
       "obsidian"
-      "menumeters"
+      "stats"
       "nani"
     ];
     # masAppsでインストールできなくなったっぽい
