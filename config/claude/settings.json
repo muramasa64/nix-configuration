@@ -47,13 +47,28 @@
       "/Users/isobe/Library/Mobile Documents/iCloud~md~obsidian/Documents/main"
     ]
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/isobe/.claude/hooks/herdr-agent-state.sh' session",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "rust-analyzer-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
     "i-have-adhd@i-have-adhd": true,
     "notion-workspace-plugin@notion-plugin-marketplace": true,
     "eli5@claude-community": true,
-    "oi-owarasero@oi-owarasero": true
+    "oi-owarasero@oi-owarasero": true,
+    "timeline@claude-timeline": true
   },
   "extraKnownMarketplaces": {
     "i-have-adhd": {
@@ -79,6 +94,17 @@
         "source": "github",
         "repo": "nwiizo/oi-owarasero"
       }
+    },
+    "claude-timeline": {
+      "source": {
+        "source": "github",
+        "repo": "skanehira/claude-timeline"
+      }
+    }
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
     }
   },
   "agentPushNotifEnabled": true,
@@ -114,10 +140,5 @@
       "routine under /Users/isobe/work/shinji-slide/ prefix"
     ]
   },
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "high"
-    }
-  },
-  "hooks": {"SessionStart":[{"matcher":"^(startup|resume|clear|compact|fork)$","hooks":[{"type":"command","command":"bash '/Users/isobe/.claude/hooks/herdr-agent-state.sh' session","timeout":10}]}]}
+  "tui": "fullscreen"
 }
