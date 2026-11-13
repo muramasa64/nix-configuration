@@ -11,5 +11,8 @@
     recursive = true;
   };
 
+  home.file.".claude/skills/as-is-explainer".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/repos/github.com/cloudnative-co/cn-agent-skills/skills/as-is-explainer";
+
   home.file.".claude/.i-have-adhd-always".text = "";
 }
