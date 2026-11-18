@@ -111,6 +111,22 @@
         "type": "github"
       }
     },
+    "nihongo": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795046212,
+        "narHash": "sha256-D1hAOncq7VfeEOI3XYeiGq9UNauRns5Yd/FA9Um+euA=",
+        "owner": "AnIT012",
+        "repo": "nihongo",
+        "rev": "c6566777c54751ed6c9bc1666190ed5f2f3a9276",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AnIT012",
+        "repo": "nihongo",
+        "type": "github"
+      }
+    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -206,6 +222,7 @@
         "asana-omnifocus-sync": "asana-omnifocus-sync",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
+        "nihongo": "nihongo",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nix-index-database": "nix-index-database",

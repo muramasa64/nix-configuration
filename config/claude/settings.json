@@ -58,6 +58,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
       }
     ]
   },
@@ -68,7 +77,8 @@
     "notion-workspace-plugin@notion-plugin-marketplace": true,
     "eli5@claude-community": true,
     "oi-owarasero@oi-owarasero": true,
-    "timeline@claude-timeline": true
+    "timeline@claude-timeline": true,
+    "lua-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "i-have-adhd": {
@@ -102,11 +112,13 @@
       }
     }
   },
+  "language": "Japanese",
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "high"
     }
   },
+  "tui": "fullscreen",
   "agentPushNotifEnabled": true,
   "autoMode": {
     "soft_deny": [
@@ -139,7 +151,5 @@
       "**Org-specific CLIs**: None configured",
       "routine under /Users/isobe/work/shinji-slide/ prefix"
     ]
-  },
-  "tui": "fullscreen",
-  "language": "Japanese"
+  }
 }

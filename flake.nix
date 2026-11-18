@@ -25,6 +25,10 @@
       url = "github:muramasa64/asana-omnifocus-sync";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nihongo = {
+      url = "github:AnIT012/nihongo";
+      flake = false;
+    };
   };
 
   outputs = {
