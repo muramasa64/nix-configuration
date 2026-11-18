@@ -89,3 +89,7 @@ Do not perform large-scale implementation all at once.
 - Perform push only when requested by the user.
 - Commit messages should basically follow the Conventional Commits format (feat:, fix:, chore:, etc.).
   However, if a repository has its own existing conventions, follow them.
+
+# nihongo skill
+
+@~/.claude/skills/nihongo/ALWAYS.md
