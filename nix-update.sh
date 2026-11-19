@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # nix flake update → switch → パッケージ変更差分表示 → flake.lock を差分つきで jj commit
+# 既存の change は書き換えず、flake.lock の更新は常に新しい change に積む
 # Usage: ./nix-update.sh [flake-target]
 set -euo pipefail
 
@@ -13,6 +14,30 @@ elif [[ "$USER" == "isobe" ]]; then
 else
   flake_target="home"
 fi
+
+# @ が空で説明も無いときだけそのまま使い、それ以外は jj new で上に積む（既存の change を書き換えない）
+# BEGIN jj-helpers
+orig_change=""
+created_change=false
+
+prepare_change() {
+  orig_change="$(jj log -r @ --no-graph -T 'change_id')"
+  if [[ "$(jj log -r @ --no-graph -T 'if(empty && description == "", "clean", "dirty")')" == "clean" ]]; then
+    return
+  fi
+  echo "==> @ is not an empty undescribed change; creating a new change on top."
+  jj new
+  created_change=true
+}
+
+restore_change() {
+  if [[ "$created_change" == true ]]; then
+    jj edit "$orig_change"
+  fi
+}
+# END jj-helpers
+
+prepare_change
 
 # 現在のシステムクロージャと flake.lock を保存
 old_system="$(readlink /run/current-system)"
@@ -40,6 +65,7 @@ fi
 
 if cmp -s "$old_lock" flake.lock; then
   echo "==> flake.lock unchanged; skipping jj commit."
+  restore_change
   exit 0
 fi
 
@@ -100,11 +126,5 @@ if [[ -n "$packages" ]]; then
   msg+=$'\n\nPackages:\n'"$packages"
 fi
 
-# flake.lock だけを切り出してコミット（@ の既存の説明文を上書きしないよう、空のときだけ）
-if [[ -n "$(jj log -r @ --no-graph -T description)" ]]; then
-  echo "==> @ already has a description; not committing. Message:"
-  echo "$msg"
-  exit 0
-fi
 echo "==> Committing flake.lock..."
 jj commit flake.lock -m "$msg"
