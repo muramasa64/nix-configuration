@@ -26,7 +26,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nihongo = {
-      url = "github:AnIT012/nihongo";
+      url = "github:muramasa64/nihongo/local-main";
       flake = false;
     };
   };

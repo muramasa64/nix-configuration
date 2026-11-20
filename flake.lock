@@ -114,15 +114,16 @@
     "nihongo": {
       "flake": false,
       "locked": {
-        "lastModified": 1795046212,
-        "narHash": "sha256-D1hAOncq7VfeEOI3XYeiGq9UNauRns5Yd/FA9Um+euA=",
-        "owner": "AnIT012",
+        "lastModified": 1795169872,
+        "narHash": "sha256-wvj2chmr1KWXkJCynM2N3w04KAzLFfFQzcQMGERgoNA=",
+        "owner": "muramasa64",
         "repo": "nihongo",
-        "rev": "c6566777c54751ed6c9bc1666190ed5f2f3a9276",
+        "rev": "ef721af16f7dbf5b0b18dcf94b6956da10e670d0",
         "type": "github"
       },
       "original": {
-        "owner": "AnIT012",
+        "owner": "muramasa64",
+        "ref": "local-main",
         "repo": "nihongo",
         "type": "github"
       }
