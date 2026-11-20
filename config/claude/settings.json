@@ -73,7 +73,7 @@
   "enabledPlugins": {
     "rust-analyzer-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "i-have-adhd@i-have-adhd": true,
+    "adhd-report@adhd-report": true,
     "notion-workspace-plugin@notion-plugin-marketplace": true,
     "eli5@claude-community": true,
     "oi-owarasero@oi-owarasero": true,
@@ -81,10 +81,10 @@
     "lua-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
-    "i-have-adhd": {
+    "adhd-report": {
       "source": {
         "source": "github",
-        "repo": "ayghri/i-have-adhd"
+        "repo": "muramasa64/adhd-report"
       }
     },
     "notion-plugin-marketplace": {
