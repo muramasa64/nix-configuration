@@ -27,6 +27,7 @@
       { app = "/Applications/Obsidian.app"; }
       { app = "/Applications/OmniFocus.app"; }
       { app = "/Applications/Ghostty.app"; }
+      { app = "/Applications/Herdr.app"; }
       { app = "/Applications/zoom.us.app"; }
       { app = "/System/Applications/Messages.app"; }
       { app = "/System/Applications/Books.app"; }
