@@ -16,5 +16,7 @@
 
   home.file.".claude/skills/nihongo".source = "${inputs.nihongo}/nihongo";
 
+  home.file.".claude/skills/work-inbox".source = "${inputs.work-inbox}";
+
   home.file.".claude/.adhd-report-always".text = "";
 }

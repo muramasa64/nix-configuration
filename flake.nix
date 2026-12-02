@@ -29,6 +29,10 @@
       url = "github:muramasa64/nihongo/local-main";
       flake = false;
     };
+    work-inbox = {
+      url = "github:muramasa64/work-inbox";
+      flake = false;
+    };
   };
 
   outputs = {

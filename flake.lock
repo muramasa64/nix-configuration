@@ -227,7 +227,8 @@
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nix-index-database": "nix-index-database",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "work-inbox": "work-inbox"
       }
     },
     "rust-overlay": {
@@ -263,6 +264,22 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "work-inbox": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796201342,
+        "narHash": "sha256-iAIVHnEZhuSI5nSB3fQZ33cvIRtk5WPih4OIqExIvkY=",
+        "owner": "muramasa64",
+        "repo": "work-inbox",
+        "rev": "b163c852f0d5461137b66ba7c52654d57ef2039e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "muramasa64",
+        "repo": "work-inbox",
         "type": "github"
       }
     }
