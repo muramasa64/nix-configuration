@@ -29,6 +29,22 @@
     experimental-features = "nix-command flakes";
     trusted-users = [ "root" username ];
   };
+  # GitHub トークン（access-tokens）は nix store に入れず、root 専用ファイルから読む
+  nix.extraOptions = ''
+    !include /etc/nix/access-tokens.conf
+  '';
+  # access-tokens.conf が無い時だけ空のひな形を作る（既存の中身と権限は変えない）
+  system.activationScripts.extraActivation.text = ''
+    if [ ! -e /etc/nix/access-tokens.conf ]; then
+      mkdir -p /etc/nix
+      (
+        umask 077
+        printf '%s\n' '# access-tokens = github.com=<token>' > /etc/nix/access-tokens.conf
+      )
+      chown root:wheel /etc/nix/access-tokens.conf
+      chmod 600 /etc/nix/access-tokens.conf
+    fi
+  '';
 
   # Workaround for build failed at 2026-07-06
   documentation.enable = false;
