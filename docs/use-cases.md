@@ -1,0 +1,54 @@
+# ユースケース
+
+MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-apple-silicon）と niri を追加し、macOS とのデュアルブートで使う。この文書は、その利用場面を列挙する。要件は `requirements.md`、仕様は `spec.md` に書く。
+
+元になった設計書は `~/.claude/plans/m1-air-nixos-niri.md`（以下「設計書」）と `~/.claude/plans/linux-keyboard-dvorak.md`（以下「キーボード設計書」）である。
+
+## 登場人物
+
+- **利用者**：この flake の持ち主（ユーザー名 `kazuhiko`、work の Mac では `isobe`）。
+- **Air**：NixOS を入れる MacBook Air M1。macOS と NixOS を電源ボタン長押しのブートピッカーで切り替える。
+- **work の Mac**：MacBook Pro（M5 Pro、64 GB）。Air のカーネルをビルドするビルダーを動かす。
+
+## UC1：Air で macOS と NixOS を切り替えて使う
+
+- 利用者は電源ボタンを長押ししてブートピッカーを開き、macOS か NixOS を選ぶ。
+- 既定の起動先は NixOS にする。macOS に切り替えても、既存の `darwinConfigurations.test` の設定は変わらない。
+- macOS は 27 より前の版のまま使い、27 には上げない。
+
+## UC2：niri でログインしてデスクトップを使う
+
+- Air を起動すると greetd と tuigreet のログイン画面が出る。利用者がログインすると niri のセッション（`niri-session`）が始まる。
+- ターミナル（ghostty）、ランチャー（fuzzel）、バー（waybar）、通知（mako）、スクリーンロック、壁紙が使える。
+- X11 のアプリは xwayland-satellite を通して動く。
+
+## UC3：Karabiner と同じ Dvorak の操作を Linux でも使う
+
+- 利用者は内蔵の JIS キーボードで Dvorak 配置を使う。ログイン画面のパスワード入力も Dvorak で打てる。
+- スペースキーは Shift 兼用、`¥` と `_` は `` ` ``、左 Option と j k l i u o は矢印と Home、End になる。
+- macOS 標準の Emacs 風 Ctrl 操作（Ctrl + A、E、F、B、N、P、D、H、K）を使う。ただし端末では素の Ctrl キーが届く。
+
+## UC4：日本語を入力する
+
+- 利用者は fcitx5 と Mozc で日本語を入力する。かなキーで日本語入力を有効にし、英数キーで英字に戻す。
+
+## UC5：work の Mac でカーネルをビルドして Air に反映する
+
+- nixos-apple-silicon のカーネルには動くバイナリキャッシュが無い。利用者は work の Mac の linux-builder で `nixosConfigurations.air-nixos` をビルドし、`nix copy` で Air に送り、Air で `nixos-rebuild switch` する。
+- Air 自身ではカーネルをビルドしない。
+
+## UC6：設定を更新する
+
+- 利用者は work の Mac で `nix flake update` し、UC5 と同じ手順で Air に反映する。
+- niri の設定ファイル（KDL）を変えたとき、文法エラーがあれば switch の時点で失敗し、壊れた設定は有効にならない。
+
+## UC7：失敗したときに戻す
+
+- 起動できなくなったとき、利用者は systemd-boot のメニューで前の世代を選ぶ。
+- NixOS をまるごと消したいとき、利用者は macOS から `diskutil` で ESP、ルート、stub を消し、macOS の領域を元の大きさに戻す。
+- 最悪の場合は、他の Mac から DFU と `idevicerestore` で復旧する（全データが消える可能性がある。事前にバックアップを取る）。
+
+## UC8：既存の macOS 構成を壊さない
+
+- `test`、`work`、`home` の 3 ホストの `darwin-rebuild build` の結果は、NixOS 対応の追加の前後で変わらない。
+- home-manager の設定は macOS と NixOS で共有し、macOS 専用の部分（Homebrew のパス、Karabiner、`mas`、Netskope の証明書）だけを分ける。

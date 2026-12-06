@@ -1,0 +1,56 @@
+# 要件
+
+`use-cases.md` のユースケースから導いた要件を書く。実現方法は `spec.md` に書く。
+
+## 前提と制約
+
+- 対象機は MacBook Air M1（JIS）。M1 は Asahi Linux の機能表で、Touch ID を除いて一通り対応している。
+- NixOS は nixos-apple-silicon で入れる。公式の NixOS の ISO は使えない。
+- nixos-apple-silicon に動くバイナリキャッシュが無い（`docs/binary-cache.md`）。カーネルは自前でビルドする必要がある。
+- macOS 27 では Asahi の領域がブートピッカーに出なくなる問題があり、修正後の実機報告も取れていない。macOS は 27 に上げない。
+- 既存の flake は nix-darwin と home-manager の構成で、`darwinConfigurations` が `test`、`work`、`home` の 3 つある。
+- バージョン管理は jj、コミットメッセージは Conventional Commits。
+
+## 機能要件
+
+### 構成
+
+- **FR-1**：flake に `nixosConfigurations.air-nixos`（`aarch64-linux`）を追加する。`darwinConfigurations` は変えない。
+- **FR-2**：`nixos-apple-silicon` と `xremap-flake` を flake の input に追加し、`nixpkgs` に `follows` させる。
+- **FR-3**：home-manager の設定は macOS と NixOS で共有する。macOS 専用の部分は `modules/home-manager/darwin.nix` に分け、3 つの darwin ホストが import する。
+- **FR-4**：work の Mac で `nix.linux-builder` を使い、`aarch64-linux` のビルドを任せられる。
+
+### デスクトップ
+
+- **FR-5**：niri は nixpkgs の `programs.niri` で入れる。ログインは greetd と tuigreet で、`niri-session` を起動する。
+- **FR-6**：ターミナルは ghostty（aarch64 で動かなければ foot）、バーは waybar とする。
+- **FR-7**：niri の設定ファイル（KDL）は store に入れ、switch のときに `niri validate` で検証する。
+
+### キーボードと入力
+
+- **FR-8**：Dvorak は XKB（`us(dvorak)`、`caps:none`）で実現する。niri の KDL と、TTY 用の `services.xserver.xkb` の両方に書く。
+- **FR-9**：xremap は user モードの `withNiri` で、modmap（`¥` と `_`、スペース兼 Shift）と keymap（左 Option の移動、Ctrl + H、Emacs 風 Ctrl）だけを持つ。端末は Emacs 風 Ctrl の対象から外す。
+- **FR-10**：日本語入力は fcitx5 と Mozc。かなで有効、英数で無効にする。fcitx5 は niri の `spawn-at-startup` で起動する。
+
+### 運用
+
+- **FR-11**：Air へのインストール手順（バックアップ、macOS の版の確認、ISO、Asahi インストーラー、パーティション、最小構成の `nixos-install`、flake への移行）と、各段の戻し方を文書にする（設計書の 1 節）。
+
+## 非機能要件
+
+- **NFR-1**：既存の 3 つの darwin ホストの `darwin-rebuild build` の結果は、リファクタリングの前後で同一である。
+- **NFR-2**：この作業では `switch`、`nixos-rebuild`、`push` を実行しない。`sudo` を使わない。
+- **NFR-3**：トークンやシークレット（`/etc/nix/access-tokens.conf` など）を読まず、リポジトリに入れない。
+- **NFR-4**：Air でカーネルをビルドしない。ビルドは work の Mac の linux-builder で行う。
+- **NFR-5**：設定の確かさ（確認済み、推測、未確認）を、設計書と `spec.md` の末尾に区別して残す。
+
+## 要件とユースケースの対応
+
+| 要件 | ユースケース |
+|---|---|
+| FR-1、FR-5、FR-6、FR-7 | UC1、UC2、UC6 |
+| FR-2、FR-4、NFR-4 | UC5、UC6 |
+| FR-3、NFR-1 | UC8 |
+| FR-8、FR-9 | UC3 |
+| FR-10 | UC4 |
+| FR-11 | UC1、UC7 |
