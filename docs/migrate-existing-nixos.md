@@ -9,7 +9,7 @@
 - `nixos-version`：`25.11.20251112.c5ae371`。
 - `/etc/nixos` は flake ではなく、`configuration.nix`、`hardware-configuration.nix`、`apple-silicon-support/`（手でコピーした旧方式のモジュール、2025-07-30 付）。
 - `configuration.nix` の要点：`systemd-boot`、`canTouchEfiVariables = false`、NetworkManager（既定の wpa_supplicant）、ユーザー `kazuhiko`（`wheel`、tree、kitty、firefox、jujutsu）、vim、wget、git、`programs.hyprland.enable = true`、`stateVersion = "25.11"`、`nix.settings.experimental-features` は設定済み。`networking.hostName` は未設定。
-- この flake の `air-nixos`（コミット 6）は、この内容を `hosts/air-nixos/default.nix` と `hardware-configuration.nix`（貼られた内容そのまま）に移し、`hardware.asahi.enable = true;` と `networking.hostName = "air-nixos";` を足したもの。`stateVersion` は 25.11 のまま。
+- この flake の `air-nixos`（コミット 6）は、この内容を `hosts/air-nixos/default.nix` と `hardware-configuration.nix`（貼られた内容そのまま）に移し、`hardware.asahi.enable = true;`、`networking.hostName = "air-nixos";`、`networking.networkmanager.wifi.backend = "iwd";` を足したもの。`stateVersion` は 25.11 のまま。
 - この flake の nixpkgs は `27.05.20261201`（nixos-unstable 相当）、カーネルは `linux-asahi` 7.3.7、Mesa は 26.3.1、Hyprland は 0.57.2 に評価される【確認済み（評価）】。
 
 ## 1. 版の飛びで注意すること
@@ -195,6 +195,7 @@ uname -r
 systemctl --failed
 ls /lib/firmware/vendor | head
 nmcli device status
+iwctl station wlan0 show
 journalctl -b -p warning --no-pager | head -50
 ```
 - `uname -r` が `7.3.7` 系になっていること。
@@ -220,18 +221,26 @@ sshd を有効にすることはセキュリティ面の変更なので、利用
 
 ## 4. 利用者が決めること
 
-決定済み（2026-12-06）：
+決定済み 6 件（2026-12-06）と、未決 1 件がある。
+
+決定済み：
 
 1. **Hyprland**：決定 A。最初の flake への移行では Hyprland を**残す**。移行が動いたことを確かめてから、niri を足し、niri が動いたら Hyprland を外すか、フォールバックとして残すかを決める。
 2. **初回の反映の方法**：決定 A。`nixos-rebuild boot` して再起動する。カーネルが変わるため。
 3. **クロージャの渡し方**：決定。Air の sshd を一時的に有効にして（手順 5 の (a)）、work の Mac から `nix copy --to ssh-ng://kazuhiko@<air>` で送る。
 4. **リポジトリを Air に持ってくる方法**：決定 B。push して、Air で https により clone する（手順 4）。work の Mac の Remote Login は使わない。
 
-未決：
+5. **home-manager**：決定 A。最初の反映から有効にする。`mkNixosSystem` が `home-manager` の NixOS モジュールを含み、`kazuhiko` の home-manager 設定（`common.nix`）が有効になることを評価で確かめた【確認済み】（ユーザーは `kazuhiko` の 1 人、`home.homeDirectory` は `/home/kazuhiko`、`home.stateVersion` は 25.11、パッケージは 43 個）。
+6. **Wi-Fi のバックエンド**：決定 B。iwd にする。`networking.networkmanager.wifi.backend = "iwd";` を `hosts/air-nixos/default.nix` に入れた（nixos-apple-silicon のガイドの書き方）。評価で `iwd` が有効、`wpa_supplicant` が無効になり、`iwd.service` が `toplevel` に入ることを確かめた【確認済み】。理由は、ガイドが「Broadcom では wpa_supplicant が WPA3 に対応しないので iwd を勧める」と書いているため。
 
-5. **移行後に sshd を残すか**（手順 5 の (d)）：flake 側の設定で決める。残すなら、work の Mac から `nix copy` で送れて楽（`authorizedKeys` に公開鍵が要る）。切るなら、攻撃面が増えないが、更新のたびに Air から取りに行く手間が出る。おすすめ：移行が済んで、niri まで動いたあとで決める。それまでは flake に入れない。
-6. **home-manager を最初から有効にするか**：`mkNixosSystem` は `home-manager` の NixOS モジュールを含むので、最初の反映で `kazuhiko` の home-manager 設定（`common.nix`）も有効になる。最小にしたければ、`modules/nixos/home-manager.nix` を一時的に外す。おすすめ：そのまま有効にする（Linux でも評価できることは確認済みで、あとで有効にするほうが手間が増える）。
-7. **Wi-Fi のバックエンド**：今の既定（wpa_supplicant）のままにする（おすすめ。移行では挙動を変えない）か、ガイドが勧める iwd に替えるか（WPA3 の対応が良い）。
+  移行で挙動が変わる点：
+  - 接続の仕組みが wpa_supplicant から iwd に替わる。NetworkManager に保存された Wi-Fi の接続情報がそのまま使えるかは【未確認】。つながらなければ、`nmcli device wifi connect <SSID> --ask` か、`iwctl station wlan0 connect <SSID>` で入れ直す。
+  - 反映の前に、有線（USB Ethernet）か、スマートフォンのテザリングなど、別の回線を用意しておく。
+  - 戻し方：前の世代を選んで起動する（手順 8）。iwd の接続情報は `/var/lib/iwd` に保存される。
+
+未決（1 件）：
+
+7. **移行後に sshd を残すか**（手順 5 の (d)）：flake 側の設定で決める。残すなら、work の Mac から `nix copy` で送れて楽（`authorizedKeys` に公開鍵が要る）。切るなら、攻撃面が増えないが、更新のたびに Air から取りに行く手間が出る。おすすめ：移行が済んで、niri まで動いたあとで決める。それまでは flake に入れない。
 
 ## 5. 実機で確認すること
 
