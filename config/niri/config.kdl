@@ -2,6 +2,14 @@
 // Managed by nix-configuration; validated with `niri validate` when the system is built.
 
 input {
+    keyboard {
+        // Same values as services.xserver.xkb in modules/nixos/keyboard.nix
+        xkb {
+            layout "us"
+            variant "dvorak"
+            options "caps:none"
+        }
+    }
     touchpad {
         tap
         natural-scroll
@@ -26,6 +34,7 @@ hotkey-overlay {
     skip-at-startup
 }
 
+spawn-at-startup "fcitx5" "-d"
 spawn-at-startup "waybar"
 spawn-at-startup "mako"
 spawn-at-startup "swaybg" "-c" "#1a1b26"

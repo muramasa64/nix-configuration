@@ -3,6 +3,8 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/nixos/desktop-niri.nix
+    ../../modules/nixos/keyboard.nix
+    ../../modules/nixos/input-method.nix
   ];
 
   hardware.asahi.enable = true;
