@@ -109,7 +109,7 @@ nix.linux-builder = {
 
 ## 7. Air へのインストールと反映
 
-手順は設計書の 1 節に従う（14 段）。要点：
+NixOS が入っていない Air には `docs/install-nixos-apple-silicon.md`（14 段）、すでに NixOS が入っている Air には `docs/migrate-existing-nixos.md` を使う。以下は新規に入れる場合の要点：
 
 1. バックアップとローカルスナップショットの削除。macOS が 27 より前であることを確認する。
 2. リリース ISO（`nixos-26.11.20260723.e2587ca-apple-silicon-release-2026-07-30.iso`）を USB に書く。
