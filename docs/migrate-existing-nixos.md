@@ -271,6 +271,14 @@ journalctl -b -p warning --no-pager | head -50
   - fcitx5 と Mozc で、GTK、Qt、Electron、Chromium の各アプリに入力できること。かなで有効、英数で無効になること。
   - 輝度とキーボードバックライトのキー（`brightnessctl`、`video` グループ）、音量キー（`wpctl`）、スクリーンロック（`Super+Alt+L`）、polkit の認証画面。
   - Hyprland のセッションが、これまでどおり動くこと。
+- 既知の問題：起動後に輝度が変わらない（AsahiLinux/linux#499）。
+  - 症状：`apple-panel-bl`（`max_brightness` 420）に値を書くと sysfs の `brightness` は追従し、`brightnessctl` も終了コード 0 だが、画面は 0 のときだけ暗くなり、0 より大きければどの値でも同じ明るさになる（2 段階）。niri の輝度キーも、最初の 1 回だけ効いて、以後は変わらないように見える。
+  - 切り分けの経緯（2026-12-07、実機）：`strace` で、キー 1 回ごとに `brightnessctl -q -d apple-panel-bl set 5%+` が execve され、終了コード 0 だった。`niri msg action spawn -- brightnessctl set 5%+` を 3 回実行すると毎回値が変わった（315、336、357）。`wev` では輝度キーが niri に毎回消費された。xremap を止めても同じだった。つまり niri、spawn、brightnessctl、権限、環境は原因ではなく、DCP（appledrm、カーネル 7.3.7）が輝度を画面に反映していない。
+  - 該当する issue：<https://github.com/AsahiLinux/linux/issues/499>（open、M1 Air 2020 と nixos-apple-silicon の報告、7.0.8 以降。修正の PR は見当たらない）。2024-12 の #348 も同じ M1 Air で同症状だったが、原因不明のまま再現しなくなって close されている。
+  - 回避策：DCP の電源サイクルで直る。suspend と resume、または DPMS の off と on（`niri msg action power-off-monitors; sleep 2; niri msg action power-on-monitors`）。Air の niri では、手で実行して輝度キーが段階的に変わるようになった【確認済み（実機）】。
+  - 実装：`config/niri/config.kdl` の `spawn-at-startup` で、起動の 3 秒後に画面を 2 秒間 DPMS で切って戻す。ログイン直後に画面が約 2 秒黒くなる。手で同じことをやり直す bind は `Mod+Shift+B`（Dvorak の B）。`sleep 3` は、niri が最初のモード設定と描画を終えるのを待つため。`sleep 2` は、DCP が実際に電源を落とすだけの長さを確保するため（手動で 2 秒で効いた）。
+  - 起動直後に確実に効くかは、再ログインと再起動で確かめる【未確認】。効かなければ、`sleep` を延ばす。それでも効かなければ、suspend と resume を使う。
+  - 修正が上流に入ったら、この回避策（`spawn-at-startup` と `Mod+Shift+B`）を外す。
 
 ## 6. 移行後の更新
 
