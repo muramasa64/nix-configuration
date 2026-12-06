@@ -13,6 +13,8 @@
     ssl-cert-file = /etc/ssl/certs/ca-certificates.crt;
   };
 
+  nix.linux-builder.enable = true;
+
   system.defaults.dock = {
     persistent-apps = [
       { app = "/System/Applications/Mail.app"; }

@@ -60,7 +60,7 @@ config/niri/config.kdl
 
 `hosts/work/default.nix` に `nix.linux-builder` を足す。二段階で入れる。
 
-第 1 段【予定】：`nix.linux-builder.enable = true;`。VM の設定は既定のまま。モジュールの説明に「まず設定を変えずに使う。変えるとビルダー自身をビルドできなくなることがある」とあるため【確認済み】。
+第 1 段【済】：`nix.linux-builder.enable = true;`。VM の設定は既定のまま。モジュールの説明に「まず設定を変えずに使う。変えるとビルダー自身をビルドできなくなることがある」とあるため【確認済み】。
 
 第 2 段【予定、利用者が第 1 段を switch して確かめてから】：
 
