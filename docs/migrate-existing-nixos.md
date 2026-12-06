@@ -172,7 +172,7 @@ nix copy --no-check-sigs --to ssh-ng://kazuhiko@<air> $(readlink ./result-air)
 
 **(d) 移行後の sshd の扱い**
 
-移行後に sshd を残すか切るかは、`hosts/air-nixos/default.nix`（flake 側）の設定で決める。**未決**で、flake 側にはまだ入れていない。flake の設定を `boot` で入れた時点で、`/etc/nixos` の sshd の設定は使われなくなるので、sshd は止まる。2 回目以降も work の Mac から送りたければ、flake 側に sshd、`trusted-users`、`authorizedKeys` を足す（4 節の 3）。
+決定 B：sshd は flake に入れない。flake の設定を `boot` で入れた時点で、`/etc/nixos` の sshd の設定は使われなくなり、sshd は止まる。以後の更新は 6 節の手順で行う。カーネルが変わる更新のときだけ、一時的に sshd を有効にして送る（6.4 節。移行後は `/etc/nixos` の設定を使えないので、手順 5 の (a) をそのまま繰り返すことはできない）。
 
 - 代わりの方法（Air から取りに行く）：work の Mac の Remote Login を有効にして、Air の root から `nix copy --no-check-sigs --from ssh-ng://<利用者>@<work>` で取る。決定で使わないことにしたので、ここでは詳細を書かない。
 
@@ -224,13 +224,7 @@ journalctl -b -p warning --no-pager | head -50
 - Wi-Fi がつながり、`/lib/firmware/vendor` にファームウェアがあること。
 - Hyprland が起動し、GPU で描画していること。
 
-そのあと、2 回目以降を楽にするかどうかは、利用者が決める（4 節の 3）。sshd を flake 側に残す場合は、work の Mac で次を `hosts/air-nixos/default.nix` に足し、手順 3 から 7 と同じ方法で入れる。
-```nix
-services.openssh.enable = true;
-nix.settings.trusted-users = [ "root" username ];
-users.users.${username}.openssh.authorizedKeys.keys = [ "<work の Mac の公開鍵>" ];
-```
-sshd を有効にすることはセキュリティ面の変更なので、利用者が決める。
+そのあとの更新の方法は、6 節に書いた（sshd は flake に入れない）。
 
 ### 手順 10：`/etc/nixos` の扱い
 
@@ -238,11 +232,11 @@ sshd を有効にすることはセキュリティ面の変更なので、利用
 
 ## 3. このあとの作業（niri などへの接続）
 
-この文書の手順は、現在の `configuration.nix` 相当の最小構成までである。niri、greetd、キーボードなどは `docs/spec.md` と計画書の 6 節のコミット 7 から 10 で足す。
+この文書の手順 1 から 10 は、現在の `configuration.nix` 相当の最小構成までである。niri、greetd、キーボード、入力メソッドは、コミット 8 と 9 で `air-nixos` に足した（2026-12-07。内容は `docs/spec.md` の 5 節と 6 節）。反映の手順と、Air が自分でビルドする物は 6 節に書いた。
 
 ## 4. 利用者が決めること
 
-決定済み 6 件（2026-12-06）と、未決 1 件がある。
+決定済み 7 件（2026-12-06、2026-12-07）。未決はない。
 
 決定済み：
 
@@ -259,9 +253,7 @@ sshd を有効にすることはセキュリティ面の変更なので、利用
   - 反映の前に、有線（USB Ethernet）か、スマートフォンのテザリングなど、別の回線を用意しておく。
   - 戻し方：前の世代を選んで起動する（手順 8）。iwd の接続情報は `/var/lib/iwd` に保存される。
 
-未決（1 件）：
-
-7. **移行後に sshd を残すか**（手順 5 の (d)）：flake 側の設定で決める。残すなら、work の Mac から `nix copy` で送れて楽（`authorizedKeys` に公開鍵が要る）。切るなら、攻撃面が増えないが、更新のたびに Air から取りに行く手間が出る。おすすめ：移行が済んで、niri まで動いたあとで決める。それまでは flake に入れない。
+7. **移行後に sshd を残すか**：決定 B。flake に入れない（`hosts/air-nixos/default.nix` に `services.openssh` を書かない）。Air の設定は GitHub 経由で取り、Air で `nixos-rebuild` する。カーネルが変わる更新のときだけ、今回と同じく一時的に sshd を有効にして、work の Mac から送る。
 
 ## 5. 実機で確認すること
 
@@ -270,3 +262,73 @@ sshd を有効にすることはセキュリティ面の変更なので、利用
 - 新しいカーネル（7.3.7）で、Wi-Fi、音、スリープ、輝度、キーボードバックライトが動くか。
 - 起動時のエラー（AVD、firmware、`systemctl --failed`）。
 - Hyprland の設定ファイル（`~/.config/hypr`）が Hyprland 0.57.2 で読めるか。旧版からの設定構文の変更は調べていない【未確認】。
+- niri とキーボードの追加（6.2 節）のあとで確かめること：
+  - ログイン画面（tuigreet）に niri と Hyprland の両方が出て、どちらでも入れること。
+  - niri が起動すること。黒画面なら `config/niri/config.kdl` の `debug { render-drm-device "/dev/dri/renderD128" }`（番号は `ls -l /dev/dri/`）を試す。
+  - waybar、mako、swaybg、ghostty（`Mod+Return`）、fuzzel（`Mod+D`）が動くこと。ghostty が動かなければ foot に替える。
+  - xremap：`systemctl --user status xremap` と `journalctl --user -u xremap`、`systemctl --user show-environment | rg NIRI_SOCKET`。左 Option + j k l i u o、Ctrl + H（Backspace）、スペース兼 Shift、`¥` と `_`、Emacs 風 Ctrl が効くこと。端末で素の Ctrl キーが届くこと（`xremap --list-windows` で app_id を確かめる）。
+  - Dvorak が、ログイン画面、TTY（`console.useXkbConfig`）、niri のすべてで効いていること。`Hangul` と `Hangul_Hanja` のキーシム名は `wev` で確かめる。
+  - fcitx5 と Mozc で、GTK、Qt、Electron、Chromium の各アプリに入力できること。かなで有効、英数で無効になること。
+  - 輝度とキーボードバックライトのキー（`brightnessctl`、`video` グループ）、音量キー（`wpctl`）、スクリーンロック（`Super+Alt+L`）、polkit の認証画面。
+  - Hyprland のセッションが、これまでどおり動くこと。
+
+## 6. 移行後の更新
+
+移行（`air-nixos` の初回の反映）が済んだあとの更新の手順。sshd は flake に入れない。
+
+### 6.1 カーネルが変わらない更新（設定の変更など）
+
+work の Mac で変更を push する。Air で次を実行する。
+```sh
+cd ~/.config/nix-configuration
+git pull --ff-only
+sudo nixos-rebuild switch --flake path:. --no-update-lock-file
+```
+- カーネル（`/run/current-system/kernel`）が変わらないことを、先に確かめる（6.3 節）。変わらなければ `switch` でよい。起動時にしか効かない変更（ブートローダー、initrd、カーネルのパラメーターなど）を含むときは、`boot` にして再起動する。
+- cache.nixos.org に無い物は、Air が自分でビルドする（6.2 節）。
+
+### 6.2 niri とキーボードの追加（2026-12-07）で、Air が自分でビルドする物
+
+`origin/main` の「niri、greetd、waybar など」と「Dvorak の XKB、xremap、fcitx5」を入れる更新（Air の現在の世代は、手順 5 で送った `toplevel` `idl15r67f29a…`）を対象に、work の Mac で調べた。
+
+- 比較の方法：新しい `toplevel` の閉包から、Air の現在の閉包にある物を除いた 241 パスのうち、cache.nixos.org の `narinfo` が 404 のもの（`curl -I`）が 66 パス。残りの 175 パスは Air が cache.nixos.org から取る（ダウンロードは合計で数百 MB の見込み【推測】）。
+- 66 パスの中身：ほとんどは設定ファイルやユニットの組み立て（`etc`、`system-units`、`user-units`、`unit-*.service`、`greetd.toml`、`niri-config.kdl`、`config.yml`、`waybar-config.json`、`home-manager-files`、`home-manager-path`、`home-manager-generation`、`system-path`、`fontconfig-*`、`hwdb.bin`、`udev-rules`、`pam.d` など）で、1 つあたり数秒から数十秒【推測】。次の 3 つは別扱いにする。
+  - **`xremap-0.15.20`**：Rust のビルド（テスト付き）。ビルド専用の `xremap-deps-0.15.20`（crane の依存のビルド）と、crates.io から取る 185 個の `cargo-package-*` も、Air が自分で取ってビルドする。Air にネットワークが要る。
+  - **`initrd-linux-asahi-7.3.7`**：`console.useXkbConfig` でキーマップが initrd に入るため、作り直す。カーネル本体のビルドではなく、cpio の組み立てと圧縮。
+  - **`fcitx5-with-addons-5.1.23`**：fcitx5 と Mozc、gtk のアドオンを束ねるだけで、ビルドは軽い。
+- 見込み時間：work の Mac の linux-builder（12 コア、24 GiB）で、`toplevel` の全体が 201 秒だった（`xremap` とそのテストを含む）。M1 の Air は、これよりかなり遅いはずで、10 分から 20 分前後と見ている【推測。実測ではない】。メモリは 8 GB なので、`--max-jobs 1 --cores 4` を付けると安全【推測】。
+  ```sh
+  sudo nixos-rebuild switch --flake path:. --no-update-lock-file --max-jobs 1 --cores 4
+  ```
+- カーネルは変わらない（6.3 節）。したがって、この更新は 6.1 節の手順（`git pull` と `nixos-rebuild`）でよく、sshd も `nix copy` も要らない。起動時にしか効かない変更（initrd のキーマップ）を含むので、`boot` にして再起動するほうが確実。
+
+### 6.3 カーネルが変わらないことの確認
+
+work の Mac と Air の両方で、カーネルの store path を比べる。
+```sh
+# work の Mac（flake の内容）
+nix eval --raw path:.#nixosConfigurations.air-nixos.config.boot.kernelPackages.kernel.outPath
+# Air（今動いているカーネル）
+readlink /run/current-system/kernel
+```
+2026-12-07 時点の実測：どちらも `/nix/store/7kyzz7ibgq3gnr97hvf9pkdik2hv9vq5-linux-asahi-7.3.7`（`Image` の親ディレクトリ）で一致した。niri とキーボードの追加の前後で、カーネルは変わっていない。
+
+### 6.4 カーネルが変わる更新
+
+`nix flake update` など、カーネルの store path が変わる更新は、Air で自分でビルドしない（カーネルのビルドに work の Mac で約 58 分かかった）。work の Mac でビルドして、Air に送る。
+
+移行後の Air は `/etc/nixos` の設定を使わない。古い `/etc/nixos` で `nixos-rebuild switch` すると、旧方式のモジュールと nixpkgs 25.11 に戻ってしまうので、してはいけない。sshd を一時的に有効にするには、flake の中に sshd を足した**別の**構成を持つのがよい【提案。まだ実装していない】。
+
+```nix
+# flake.nix の nixosConfigurations に、air-nixos とは別に足す案
+"air-nixos-ssh" = (mkNixosSystem { hostname = "air-nixos"; username = "kazuhiko"; }).extendModules {
+  modules = [
+    { services.openssh.enable = true; nix.settings.trusted-users = [ "root" "kazuhiko" ]; }
+  ];
+};
+```
+
+- 使い方：work の Mac で `air-nixos-ssh` の `toplevel` をビルドする（カーネルは `air-nixos` と同じなので、1 度ビルドすれば共通）。Air で `air-nixos-ssh` に `switch` して sshd を起動し、手順 5 の (b) で送る。送り終えたら、Air で `air-nixos`（sshd 無し）に `switch` して sshd を止める。
+- `air-nixos` の設定には sshd が入らないので、決定 B（sshd は flake の `air-nixos` に入れない）に反しない。
+- 公開鍵は Air の `~/.ssh/authorized_keys` にすでに入っている（手順 5 の (a)）。消していなければ、`ssh-copy-id` はやり直さなくてよい。
+- この構成を足すかどうかは、必要になったときに利用者が決める。足さない場合は、work の Mac の Remote Login を使う方法（手順 5 の「代わりの方法」）か、Air で時間をかけてビルドする方法になる。

@@ -35,13 +35,14 @@
 ### 運用
 
 - **FR-11**：Air へのインストール手順（バックアップ、macOS の版の確認、ISO、Asahi インストーラー、パーティション、最小構成の `nixos-install`、flake への移行）と、各段の戻し方を文書にする（設計書の 1 節）。
+- **FR-12**：Air の sshd は flake に入れない。Air の設定は GitHub 経由で取り、Air で `nixos-rebuild` する。
 
 ## 非機能要件
 
 - **NFR-1**：既存の 3 つの darwin ホストの `darwin-rebuild build` の結果は、リファクタリングの前後で同一である。
 - **NFR-2**：この作業では `switch`、`nixos-rebuild`、`push` を実行しない。`sudo` を使わない。
 - **NFR-3**：トークンやシークレット（`/etc/nix/access-tokens.conf` など）を読まず、リポジトリに入れない。
-- **NFR-4**：Air でカーネルをビルドしない。ビルドは work の Mac の linux-builder で行う。
+- **NFR-4**：Air でカーネルをビルドしない。カーネルが変わる更新は、work の Mac の linux-builder でビルドし、Air の sshd を一時的に有効にして送る。カーネルが変わらない更新は、Air が GitHub から取って自分でビルドしてよい。
 - **NFR-5**：設定の確かさ（確認済み、推測、未確認）を、設計書と `spec.md` の末尾に区別して残す。
 
 ## 要件とユースケースの対応

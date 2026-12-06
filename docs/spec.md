@@ -90,24 +90,33 @@ nix.linux-builder = {
 ## 5. niri
 
 - `programs.niri.enable = true;`（nixpkgs。26.04）。モジュールは portals（gnome と gtk、Secret は gnome-keyring）、polkit の有効化、`pam.services.swaylock`、`dconf` を用意する。polkit の認証エージェントと XWayland は用意しない【確認済み】。
-- ログイン：`services.greetd` の `default_session.command` を `tuigreet --time --remember --cmd niri-session`、`user = "greeter"` とする。`pkgs.tuigreet` の属性名は【未確認】。
-- パッケージ：`xwayland-satellite`（0.7 以上が必要、nixpkgs は 0.8.3）、`fuzzel`、`mako`、`waybar`、`swaylock`、`swayidle`、`swaybg`、`brightnessctl`、`wl-clipboard`、polkit のエージェント（属性名は【未確認】）。ターミナルは ghostty で、動かなければ foot。
-- KDL：`config/niri/config.kdl` を `pkgs.runCommand` で `niri validate -c` にかけてから `~/.config/niri/config.kdl` に置く（store に入れる。検証に失敗したら switch が失敗する）。`niri validate` の動作は【未確認】。
+- ログイン：`services.greetd` の `default_session.command` を `tuigreet --time --remember --remember-session --sessions <sessionData.desktops>/share/wayland-sessions`、`user = "greeter"` とする【済】。niri と Hyprland の両方のセッションが選べる（評価で `niri.desktop` と `hyprland.desktop` を確認【確認済み】）。`pkgs.tuigreet` は 0.11.2 で存在する【確認済み】。Hyprland は、niri が動いてから外すか決めるまで残す。
+- パッケージ：`xwayland-satellite`（0.7 以上が必要、nixpkgs は 0.8.3）、`fuzzel`、`mako`、`waybar`、`swaylock`、`swayidle`、`swaybg`、`brightnessctl`、`wl-clipboard`。`xwayland-satellite`、`fuzzel`、`mako`、`swaylock`、`swayidle`、`swaybg`、`brightnessctl`、`wl-clipboard` は `modules/nixos/desktop-niri.nix`、`waybar` は home-manager の `programs.waybar`（`modules/home-manager/niri.nix`）で入れる。polkit のエージェントは `kdePackages.polkit-kde-agent-1`（6.8.4）を systemd のユーザーサービスで起動する【済】。ターミナルは ghostty で、動かなければ foot。起動は `spawn-at-startup`（waybar、mako、swaybg、swayidle、fcitx5）。ユーザーを `video` グループに入れ、`brightnessctl` の udev ルールを入れた。
+- KDL：`config/niri/config.kdl` を `pkgs.runCommand` で `niri validate -c` にかけてから `~/.config/niri/config.kdl` に置く（store に入れる。検証に失敗したら switch が失敗する）【済】。linux-builder の中で `niri validate` が通ること（`config is valid`）と、存在しないアクションを書くとビルドが失敗することを確かめた【確認済み】。
 - 主レンダーデバイスの誤検出で黒画面になる場合は、`debug { render-drm-device "/dev/dri/renderD128" }` を書く（番号は `ls -l /dev/dri/` で決める）。【確認済み（niri の wiki）】
 
 ## 6. キーボードと入力メソッド
 
-詳細はキーボード設計書の 3 節と 4 節。実装時はそこから `modules/nixos/keyboard.nix` と `modules/nixos/input-method.nix` に移す。
+詳細はキーボード設計書の 3 節と 4 節。`modules/nixos/keyboard.nix` と `modules/nixos/input-method.nix` に移した【済】。
 
 - XKB：`layout = "us"`、`variant = "dvorak"`、`options = "caps:none"`。`services.xserver.xkb` と `console.useXkbConfig = true`（TTY 用）、`config/niri/config.kdl` の `input.keyboard.xkb`（niri 用）の二か所に、同じ値を書く。
 - xremap：`services.xremap` を `enable`、`withNiri = true`、`serviceMode = "user"`、`userName = username` で有効にする。`systemd.user.services.xremap.after = [ "niri.service" ]` を足す。
   - modmap：`YEN` と `RO` を `GRAVE` に。`SPACE` は `held = SHIFT_L`、`alone = SPACE`。
   - keymap：左 Option（`Alt_L`）と j k l i u o を矢印、Home、End に。`C-j` を Backspace に。端末（`application.not`）を除いて Emacs 風 Ctrl。
   - 端末の app_id：`com.mitchellh.ghostty`、`foot`、`Alacritty`。
-  - 未確認の書き方：`Alt_L-` の左右の一致、`application.not` の正規表現のリスト、リストでの出力、`alone_timeout_millis`。
+  - 生成された設定を `xremap --validate-config` にかけて `Config is valid` を確認した【確認済み】。`Alt_L-` のキー名、`application.not` の正規表現のリスト、リストでの出力、`alone_timeout_millis` は、書式として受け付けられる。実際の動作（左だけに効くか、端末の除外が効くか）は実機で確かめる【未確認】。
 - fcitx5：`i18n.inputMethod` で fcitx5（`waylandFrontend = true`）、`fcitx5-mozc`、`fcitx5-gtk`。かな（`Hangul`）で有効、英数（`Hangul_Hanja`）で無効。キーシム名は実機で確かめる。`spawn-at-startup "fcitx5" "-d"` を KDL に書く。
 
-## 7. Air へのインストールと反映
+## 7. Air への反映（運用）
+
+sshd は flake に入れない。次の 2 通りで反映する。
+
+- カーネルが変わらない更新：work の Mac で変更を push する。Air で `git pull --ff-only` して、`sudo nixos-rebuild switch --flake path:. --no-update-lock-file`（または `boot`）を実行する。cache.nixos.org に無い物は Air が自分でビルドする。
+- カーネルが変わる更新（`nix flake update` など）：work の Mac の linux-builder でビルドし、Air の sshd を一時的に有効にして `nix copy --no-check-sigs` で送り、Air で `nixos-rebuild boot` する。手順は `docs/migrate-existing-nixos.md`。
+
+カーネルが変わるかどうかは、`nix eval --raw path:.#nixosConfigurations.air-nixos.config.boot.kernelPackages.kernel.outPath` と、Air の `readlink /run/current-system/kernel` の store path を比べて分かる。
+
+## 8. Air へのインストール（新規）
 
 NixOS が入っていない Air には `docs/install-nixos-apple-silicon.md`（14 段）、すでに NixOS が入っている Air には `docs/migrate-existing-nixos.md` を使う。以下は新規に入れる場合の要点：
 
@@ -118,7 +127,7 @@ NixOS が入っていない Air には `docs/install-nixos-apple-silicon.md`（1
 5. work の Mac で `nix build .#nixosConfigurations.air-nixos.config.system.build.toplevel --no-update-lock-file` を実行し、`nix copy --to ssh-ng://kazuhiko@<Air>` で送る。
 6. Air で `sudo nixos-rebuild switch --flake .#air-nixos --no-update-lock-file`。work の Mac と同じコミットで行う。
 
-## 8. 検証方法
+## 9. 検証方法
 
 - darwin：`darwin-rebuild build --flake .#test`、`#work`、`#home` を、変更の前後で実行して比較する（`nix store diff-closures`）。switch はしない。
 - NixOS：`nix flake check` で評価できる範囲を確かめる。`hardware-configuration.nix` が無い間は、`air-nixos` のビルドは通らなくてよい。
