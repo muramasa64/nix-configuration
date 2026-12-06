@@ -95,27 +95,65 @@ readlink ./result-air
 
 ### 手順 4：リポジトリを Air に持ってくる
 
-push していない変更は GitHub からは取れない（`origin` は `git@github.com:muramasa64/nix-configuration.git`。push はユーザーの指示を待つ）。次のいずれかにする。
+決定：work の Mac で `main` を push し、Air で https により clone する。リポジトリは public なので、Air に GitHub の認証は要らない。work の Mac の Remote Login（SSH）は使わない。
 
-- **案 A（おすすめ）**：work の Mac の Remote Login（SSH）を有効にして、Air から `tar` で取る。
-  ```sh
-  mkdir -p ~/.config
-  ssh <work> "cd ~/.config && tar c --exclude=.jj --exclude=.git --exclude='result*' nix-configuration" | tar x -C ~/.config
-  ```
-  work の Mac で作ったビルドと同じ作業ツリーの内容になるので、`flake.lock` も同じ。
-- 案 B：ユーザーが push した上で、Air で `git clone`（GitHub の認証が Air に要る）。
-- 案 C：USB メモリにコピーして持っていく。
+work の Mac で、手順 3 のビルドと同じコミットを push してあること（`jj log -r main`）を確かめてから、Air で実行する。
+```sh
+mkdir -p ~/.config
+git clone https://github.com/muramasa64/nix-configuration.git ~/.config/nix-configuration
+cd ~/.config/nix-configuration
+git log -1 --format='%H %s'
+```
+- Air の `configuration.nix` には `git` が入っている【確認済み（0 節）】。
+- 出力のコミットが、work の Mac の `jj log -r main` と一致すること（`jj log -r main --no-graph -T 'commit_id'` の値が `git log` のハッシュと同じ）。
+- 以後の `nix` のコマンドは、work の Mac と同じく `path:.` で行う（`git` 管理の flake と `path:` では store に入るファイルが違い、`drvPath` が一致しなくなることを避ける）。
 
 ### 手順 5：work から Air へクロージャを送る
 
-Air にはまだ sshd が無い（`configuration.nix` が `services.openssh` を有効にしていない）ので、**Air 側から取りに行く**。
-```sh
-sudo nix copy --no-check-sigs --from ssh-ng://<利用者>@<work> $(ssh <work> readlink ~/.config/nix-configuration/result-air)
+決定：Air の sshd を一時的に有効にして、work の Mac から `nix copy --to` で送る。Air でカーネルをビルドし直さない。work の Mac の Remote Login は使わない。
+
+Air の今の方式（`/etc/nixos`、チャンネルの nixpkgs 25.11）のまま、sshd を足すだけの変更を入れる。カーネルや m1n1 は変わらない見込み【推測】で、キャッシュにある物だけで済む。
+
+**(a) Air の `/etc/nixos/configuration.nix` に足す**
+
+```nix
+services.openssh.enable = true;
+nix.settings.trusted-users = [ "root" "kazuhiko" ];
+users.users.kazuhiko.openssh.authorizedKeys.keys = [
+  "<work の Mac の公開鍵（下の注を参照）>"
+];
 ```
-- `sudo` で実行するので、ssh には root の鍵が使われる。Air で `sudo ssh-keygen -t ed25519` を行い、公開鍵を work の Mac の `~/.ssh/authorized_keys` に足す必要がある【推測】。
-- `--no-check-sigs` は、署名の無いパスを受け入れる（work の Mac で作ったパスは署名されない）。root（trusted-user）にだけ使える。
-- **代わりの方法**：Air が cache.nixos.org から取れるものは Air が自分で取るので、カーネルなど「キャッシュに無い物」だけを送ればよい。しかし、どれがキャッシュに無いかは、実際に `nixos-rebuild` を走らせないと分からない。全部送るのが確実【推測】。
-- 2 回目以降は、Air の設定に sshd と `trusted-users`、`authorizedKeys` を足してから、work の Mac から `nix copy --to ssh-ng://kazuhiko@<air>` で送れる（この設定の追加は手順 9）。
+- 使う公開鍵の案：work の Mac の `~/.ssh/id_ed25519_nixos.pub`（ssh-ed25519。`~/.ssh/config` で NixOS の VM 用に使っている鍵）。ほかに `id_ed25519_agenix.pub`（agenix 用の鍵なので、用途が違う）、`id_krypton.pub` と `google_compute_engine.pub`（ssh-rsa。用途が違う）がある。おすすめは `id_ed25519_nixos.pub`。別の鍵を使いたければ、専用の鍵を作る（`ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_air`）。**公開鍵の中身は、この文書にもリポジトリにも書かない**（コメント欄に個人情報が入ることがある）。work の Mac で `cat ~/.ssh/id_ed25519_nixos.pub` を実行して、その 1 行を貼る。秘密鍵（`.pub` の付かないファイル）は使わない、見ない。
+- 反映：
+  ```sh
+  sudo nixos-rebuild switch
+  systemctl status sshd
+  ip -br a
+  ```
+  `ip -br a` で Air の IP アドレスを控える（`<air>`）。ファイアウォールは、NixOS の既定で 22 番が開く（`services.openssh.openFirewall` の既定が `true`）【推測】。
+- 戻し方：`/etc/nixos/configuration.nix` の 3 項目を消して `sudo nixos-rebuild switch`。または、`sudo nixos-rebuild switch --rollback`。
+
+**(b) work の Mac から送る**
+
+```sh
+cd ~/.config/nix-configuration
+ssh kazuhiko@<air> true
+nix copy --to ssh-ng://kazuhiko@<air> ./result-air
+```
+- 初回の `ssh` で、ホストキーの確認が出る。`yes` で追加する。
+- `trusted-users` に `kazuhiko` が入っているので、署名の無いパスも受け取れる。
+- 送るのは、手順 3 で作った `./result-air` の閉包。Air が cache.nixos.org から取れる分は、送らずに Air が取る方式にもできるが、どれがキャッシュに無いか分からないので、全部送る。
+- 送ったあとで、Air で `ls /nix/store | rg linux-asahi-7.3.7` が見えること。
+
+**(c) Air で、clone した flake から `nixos-rebuild boot`**
+
+手順 6 から手順 7 に進む。手順 6 の `drvPath` が work の Mac と一致していれば、閉包は送ってあるので、再ビルドは起きない【推測】。
+
+**(d) 移行後の sshd の扱い**
+
+移行後に sshd を残すか切るかは、`hosts/air-nixos/default.nix`（flake 側）の設定で決める。**未決**で、flake 側にはまだ入れていない。flake の設定を `boot` で入れた時点で、`/etc/nixos` の sshd の設定は使われなくなるので、sshd は止まる。2 回目以降も work の Mac から送りたければ、flake 側に sshd、`trusted-users`、`authorizedKeys` を足す（4 節の 3）。
+
+- 代わりの方法（Air から取りに行く）：work の Mac の Remote Login を有効にして、Air の root から `nix copy --no-check-sigs --from ssh-ng://<利用者>@<work>` で取る。決定で使わないことにしたので、ここでは詳細を書かない。
 
 ### 手順 6：Air で `/etc/nixos` を触らずに、flake を評価して確かめる
 
@@ -164,13 +202,13 @@ journalctl -b -p warning --no-pager | head -50
 - Wi-Fi がつながり、`/lib/firmware/vendor` にファームウェアがあること。
 - Hyprland が起動し、GPU で描画していること。
 
-そのあと、2 回目以降を楽にするため、Air の設定に次を足す（この変更は work の Mac で作り、手順 3 から 7 と同じ方法で入れる）。
+そのあと、2 回目以降を楽にするかどうかは、利用者が決める（4 節の 3）。sshd を flake 側に残す場合は、work の Mac で次を `hosts/air-nixos/default.nix` に足し、手順 3 から 7 と同じ方法で入れる。
 ```nix
 services.openssh.enable = true;
 nix.settings.trusted-users = [ "root" username ];
 users.users.${username}.openssh.authorizedKeys.keys = [ "<work の Mac の公開鍵>" ];
 ```
-sshd を有効にすることはセキュリティ面の変更なので、利用者が決める（4 節）。
+sshd を有効にすることはセキュリティ面の変更なので、利用者が決める。
 
 ### 手順 10：`/etc/nixos` の扱い
 
@@ -182,15 +220,18 @@ sshd を有効にすることはセキュリティ面の変更なので、利用
 
 ## 4. 利用者が決めること
 
-1. **Hyprland をどうするか。**
-   - 選択肢（おすすめ）：最初の flake への移行では Hyprland を**残す**。移行が動いたことを確かめてから、niri を足し、niri が動いたら Hyprland を外すか、フォールバックとして残すかを決める。
-   - 別の選択肢：移行と同時に niri に置き換える。失敗したときに原因が増える。
-   - 別の選択肢：Hyprland を残して niri と併存させる。ログイン画面（greetd と tuigreet）で選べる。
-2. **初回の反映の方法**：`nixos-rebuild boot` して再起動（おすすめ）か、`switch` か。カーネルが変わるので `boot` を勧める。
-3. **Air の sshd を有効にするか**（手順 9）：有効にして work の Mac から `nix copy` で送る（おすすめ）か、毎回 Air から取りに行くか。有効にする場合の `authorizedKeys` の公開鍵を決める。
-4. **work の Mac の Remote Login（SSH）を有効にするか**（手順 4 の案 A と手順 5）：一時的に有効にして、移行が終わったら切る（おすすめ）か、案 B か案 C で避けるか。
-5. **home-manager を最初から有効にするか**：`mkNixosSystem` は `home-manager` の NixOS モジュールを含むので、最初の反映で `kazuhiko` の home-manager 設定（`common.nix`）も有効になる。最小にしたければ、`modules/nixos/home-manager.nix` を一時的に外す。おすすめ：そのまま有効にする（Linux でも評価できることは確認済みで、あとで有効にするほうが手間が増える）。
-6. **Wi-Fi のバックエンド**：今の既定（wpa_supplicant）のままにする（おすすめ。移行では挙動を変えない）か、ガイドが勧める iwd に替えるか（WPA3 の対応が良い）。
+決定済み（2026-12-06）：
+
+1. **Hyprland**：決定 A。最初の flake への移行では Hyprland を**残す**。移行が動いたことを確かめてから、niri を足し、niri が動いたら Hyprland を外すか、フォールバックとして残すかを決める。
+2. **初回の反映の方法**：決定 A。`nixos-rebuild boot` して再起動する。カーネルが変わるため。
+3. **クロージャの渡し方**：決定。Air の sshd を一時的に有効にして（手順 5 の (a)）、work の Mac から `nix copy --to ssh-ng://kazuhiko@<air>` で送る。
+4. **リポジトリを Air に持ってくる方法**：決定 B。push して、Air で https により clone する（手順 4）。work の Mac の Remote Login は使わない。
+
+未決：
+
+5. **移行後に sshd を残すか**（手順 5 の (d)）：flake 側の設定で決める。残すなら、work の Mac から `nix copy` で送れて楽（`authorizedKeys` に公開鍵が要る）。切るなら、攻撃面が増えないが、更新のたびに Air から取りに行く手間が出る。おすすめ：移行が済んで、niri まで動いたあとで決める。それまでは flake に入れない。
+6. **home-manager を最初から有効にするか**：`mkNixosSystem` は `home-manager` の NixOS モジュールを含むので、最初の反映で `kazuhiko` の home-manager 設定（`common.nix`）も有効になる。最小にしたければ、`modules/nixos/home-manager.nix` を一時的に外す。おすすめ：そのまま有効にする（Linux でも評価できることは確認済みで、あとで有効にするほうが手間が増える）。
+7. **Wi-Fi のバックエンド**：今の既定（wpa_supplicant）のままにする（おすすめ。移行では挙動を変えない）か、ガイドが勧める iwd に替えるか（WPA3 の対応が良い）。
 
 ## 5. 実機で確認すること
 
