@@ -17,6 +17,14 @@
     };
     flake-parts.url = "github:hercules-ci/flake-parts";
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+    nixos-apple-silicon = {
+      url = "github:nix-community/nixos-apple-silicon";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    xremap-flake = {
+      url = "github:xremap/nix-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # starship-jj = {
     #   url = "gitlab:lanastara_foss/starship-jj";
     #   inputs.nixpkgs.follows = "nixpkgs";
@@ -61,6 +69,22 @@
               inputs.nix-index-database.darwinModules.nix-index
             ];
           };
+
+        mkNixosSystem = { hostname, username, system ? "aarch64-linux" }:
+          inputs.nixpkgs.lib.nixosSystem {
+            specialArgs = {
+              inherit inputs hostname username;
+            };
+
+            modules = [
+              { nixpkgs.hostPlatform = system; }
+              ./hosts/${hostname}/default.nix
+              ./modules/nixos/home-manager.nix
+              inputs.home-manager.nixosModules.home-manager
+              inputs.nixos-apple-silicon.nixosModules.default
+              inputs.nix-index-database.nixosModules.nix-index
+            ];
+          };
       in {
         # sudo darwin-rebuild build --flake .#test
         darwinConfigurations = {
@@ -79,6 +103,14 @@
             username = "kazuhiko";
           };
 
+        };
+
+        # nixos-rebuild build --flake .#air-nixos
+        nixosConfigurations = {
+          "air-nixos" = mkNixosSystem {
+            hostname = "air-nixos";
+            username = "kazuhiko";
+          };
         };
       };
     };

@@ -11,7 +11,7 @@
 | `test` | MacBook Air M1 | macOS | `kazuhiko` | 既存 |
 | `work` | MacBook Pro M5 | macOS | `isobe` | 既存 |
 | `home` | MacBook Pro M1 | macOS | `kazuhiko` | 既存 |
-| `air-nixos` | `test` と同じ Air | NixOS（aarch64-linux） | `kazuhiko` | 【予定】骨組みのみ |
+| `air-nixos` | `test` と同じ Air | NixOS（aarch64-linux） | `kazuhiko` | 骨組み【済】。`hardware-configuration.nix` はインストール後に追加【予定】 |
 
 ```
 hosts/air-nixos/default.nix                 NixOS のシステム設定
