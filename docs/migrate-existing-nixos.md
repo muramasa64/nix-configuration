@@ -41,6 +41,7 @@
 ### 1.4 ファームウェア（`/boot/vendorfw/firmware.cpio`）：最大の注意点
 
 - 現在の nixos-apple-silicon は、ESP の `vendorfw/firmware.cpio` を起動時に initrd で読み込み、`/lib/firmware/vendor` に展開する【確認済み（module の `peripheral-firmware/default.nix`）】。ファイルが無いと、そのサービスは失敗し、Wi-Fi、カメラ、環境光センサーのファームウェアが読み込まれない。起動そのものが止まるかは【未確認】（このサービスは `sysinit.target` の `wantedBy` なので、失敗しても起動は続く見込みだが、検証していない）。
+- Air の ESP には `/boot/vendorfw/firmware.cpio` がある【確認済み（2026-12-06、手順 5 の (b) のとき）】。以下は、ない場合の備えとして残す。
 - 旧方式のモジュールは、ESP の `asahi/` にあるファームウェアを評価時に store に取り込んでいた【推測、2025-07 当時の記憶】。Air の ESP に `vendorfw/` があるかは分からない【未確認】。
 - したがって、**switch の前に ESP を確かめる**。
   ```sh
@@ -114,36 +115,56 @@ git log -1 --format='%H %s'
 
 Air の今の方式（`/etc/nixos`、チャンネルの nixpkgs 25.11）のまま、sshd を足すだけの変更を入れる。カーネルや m1n1 は変わらない見込み【推測】で、キャッシュにある物だけで済む。
 
-**(a) Air の `/etc/nixos/configuration.nix` に足す**
+**(a) Air の `/etc/nixos/configuration.nix` に sshd と `trusted-users` だけを足し、鍵は work の Mac から登録する**
+
+Air の `configuration.nix` に足すのは、次の 2 項目だけである。公開鍵（`authorizedKeys`）は書かない。
 
 ```nix
 services.openssh.enable = true;
 nix.settings.trusted-users = [ "root" "kazuhiko" ];
-users.users.kazuhiko.openssh.authorizedKeys.keys = [
-  "<work の Mac の公開鍵（下の注を参照）>"
-];
 ```
-- 使う公開鍵の案：work の Mac の `~/.ssh/id_ed25519_nixos.pub`（ssh-ed25519。`~/.ssh/config` で NixOS の VM 用に使っている鍵）。ほかに `id_ed25519_agenix.pub`（agenix 用の鍵なので、用途が違う）、`id_krypton.pub` と `google_compute_engine.pub`（ssh-rsa。用途が違う）がある。おすすめは `id_ed25519_nixos.pub`。別の鍵を使いたければ、専用の鍵を作る（`ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_air`）。**公開鍵の中身は、この文書にもリポジトリにも書かない**（コメント欄に個人情報が入ることがある）。work の Mac で `cat ~/.ssh/id_ed25519_nixos.pub` を実行して、その 1 行を貼る。秘密鍵（`.pub` の付かないファイル）は使わない、見ない。
-- 反映：
-  ```sh
-  sudo nixos-rebuild switch
-  systemctl status sshd
-  ip -br a
-  ```
-  `ip -br a` で Air の IP アドレスを控える（`<air>`）。ファイアウォールは、NixOS の既定で 22 番が開く（`services.openssh.openFirewall` の既定が `true`）【推測】。
-- 戻し方：`/etc/nixos/configuration.nix` の 3 項目を消して `sudo nixos-rebuild switch`。または、`sudo nixos-rebuild switch --rollback`。
+
+Air で反映して、Air の IP アドレスを控える（この文書とリポジトリには書かず、`<air>` と表記する）。
+```sh
+sudo nixos-rebuild switch
+systemctl status sshd
+ip -br a
+```
+- `services.openssh.openFirewall` の既定は `true` で、22 番が開く【推測】。
+- 反映は旧方式（チャンネルの nixpkgs 25.11）のままで、カーネルは変わらない【実際にこの手順で行い、問題はなかった（利用者の報告）】。
+
+work の Mac から、`ssh-copy-id` で公開鍵を Air に登録する。初回だけ、Air の `kazuhiko` のパスワードで入る。
+```sh
+ssh-copy-id -i ~/.ssh/id_ed25519_nixos.pub kazuhiko@<air>
+```
+- 使った鍵：`~/.ssh/id_ed25519_nixos.pub`（ssh-ed25519。`~/.ssh/config` で NixOS の VM 用に使っている鍵）。ほかに `id_ed25519_agenix.pub`（agenix 用）、`id_krypton.pub` と `google_compute_engine.pub`（ssh-rsa）があるが、用途が違うので使わない。別の鍵を使いたければ、専用の鍵を作る（`ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_air`）。
+- 初回の接続で、Air のホストキーの確認が出る。`yes` で追加する。
+- 公開鍵は Air の `~/.ssh/authorized_keys` に入る。Nix の設定には入らないので、flake に移して sshd を切ったあとも、ファイルだけが残る。不要になったら、Air でその 1 行を消す。
+- 公開鍵の中身は、この文書にもリポジトリにも書かない（コメント欄に個人情報が入ることがある）。秘密鍵（`.pub` の付かないファイル）は読まない。
+- 戻し方：`/etc/nixos/configuration.nix` の 2 項目を消して `sudo nixos-rebuild switch`。または、`sudo nixos-rebuild switch --rollback`。
 
 **(b) work の Mac から送る**
 
+手順 3 で作った `toplevel`（`origin/main` と同じ内容）を送る。work の Mac で実行する。
 ```sh
 cd ~/.config/nix-configuration
-ssh kazuhiko@<air> true
-nix copy --to ssh-ng://kazuhiko@<air> ./result-air
+export NIX_SSHOPTS='-i /Users/<利用者>/.ssh/id_ed25519_nixos -o BatchMode=yes -o ServerAliveInterval=15 -o Compression=no -c aes128-gcm@openssh.com'
+nix copy --no-check-sigs --to ssh-ng://kazuhiko@<air> $(readlink ./result-air)
 ```
-- 初回の `ssh` で、ホストキーの確認が出る。`yes` で追加する。
-- `trusted-users` に `kazuhiko` が入っているので、署名の無いパスも受け取れる。
-- 送るのは、手順 3 で作った `./result-air` の閉包。Air が cache.nixos.org から取れる分は、送らずに Air が取る方式にもできるが、どれがキャッシュに無いか分からないので、全部送る。
-- 送ったあとで、Air で `ls /nix/store | rg linux-asahi-7.3.7` が見えること。
+- `NIX_SSHOPTS` の鍵は絶対パスで書く（`~` が展開されるかは確かめていない）。
+- **`--no-check-sigs` が要る。** `trusted-users` に入っているだけでは、署名の無いパスは受け取られない（`error: cannot add path ... because it lacks a signature by a trusted key`）。work の Mac で作ったパスは署名されていない。`--no-check-sigs` は trusted-user にだけ使える。
+- **暗号を `aes128-gcm@openssh.com` にする。** 既定の暗号のままだと、途中で `message authentication code incorrect` となって ssh が切れた（実測、2 回目の試行）。原因（Wi-Fi の不安定さか、暗号と相性の悪い経路か）は切り分けていない【未確認】。切れても、`nix copy` は送り済みのパスを飛ばして続きから再開する。
+- 実測（2026-12-06、work の Mac から Air へ、同じ LAN、Air は Wi-Fi）：閉包は 1330 パス（Air の `nix path-info -r` の数）、`toplevel` は 7.1 GiB。署名エラーで止まるまでに 166 秒（送れたのは先に通った一部）、MAC エラーで切れるまでに 72 秒、そのあと `aes128-gcm` で最後まで送るのに 123 秒。
+- 送ったあと、Air で確かめる。
+  ```sh
+  T=<toplevel のストアパス>
+  ls -d $T
+  ls -d /nix/store/*-linux-asahi-7.3.7
+  nix path-info $T && nix-store --verify-path $T
+  nix path-info -r $T | wc -l
+  ```
+  実測では、`toplevel` が存在し、`linux-asahi-7.3.7`、`linux-asahi-7.3.7-modules`、initrd が見え、`nix-store --verify-path` が通った。
+- Air の `/boot/vendorfw/firmware.cpio` があることも、この時点で確かめた（`ls /boot/vendorfw` に `firmware.cpio`、`firmware.tar`、`manifest.txt`）。1.4 節の心配は要らない。
 
 **(c) Air で、clone した flake から `nixos-rebuild boot`**
 
