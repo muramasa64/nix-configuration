@@ -90,7 +90,7 @@ nix.linux-builder = {
 ## 5. niri
 
 - `programs.niri.enable = true;`（nixpkgs。26.04）。モジュールは portals（gnome と gtk、Secret は gnome-keyring）、polkit の有効化、`pam.services.swaylock`、`dconf` を用意する。polkit の認証エージェントと XWayland は用意しない【確認済み】。
-- ログイン：`services.greetd` の `default_session.command` を `tuigreet --time --remember --remember-session --sessions <sessionData.desktops>/share/wayland-sessions`、`user = "greeter"` とする【済】。niri と Hyprland の両方のセッションが選べる（評価で `niri.desktop` と `hyprland.desktop` を確認【確認済み】）。`pkgs.tuigreet` は 0.11.2 で存在する【確認済み】。Hyprland は、niri が動いてから外すか決めるまで残す。
+- ログイン：`services.greetd` の `default_session.command` を `tuigreet --time --remember --cmd niri-session`、`user = "greeter"` とする【済】。セッションは niri だけ（評価で `sessionPackages` が niri のみ【確認済み】）。Hyprland は 2026-12-07 に外した（`programs.hyprland` と `kitty`）。`pkgs.tuigreet` は 0.11.2 で存在する【確認済み】。
 - パッケージ：`xwayland-satellite`（0.7 以上が必要、nixpkgs は 0.8.3）、`fuzzel`、`mako`、`waybar`、`swaylock`、`swayidle`、`swaybg`、`brightnessctl`、`wl-clipboard`。`xwayland-satellite`、`fuzzel`、`mako`、`swaylock`、`swayidle`、`swaybg`、`brightnessctl`、`wl-clipboard` は `modules/nixos/desktop-niri.nix`、`waybar` は home-manager の `programs.waybar`（`modules/home-manager/niri.nix`）で入れる。polkit のエージェントは `kdePackages.polkit-kde-agent-1`（6.8.4）を systemd のユーザーサービスで起動する【済】。ターミナルは ghostty で、動かなければ foot。起動は `spawn-at-startup`（waybar、mako、swaybg、swayidle、fcitx5）。ユーザーを `video` グループに入れ、`brightnessctl` の udev ルールを入れた。
 - KDL：`config/niri/config.kdl` を `pkgs.runCommand` で `niri validate -c` にかけてから `~/.config/niri/config.kdl` に置く（store に入れる。検証に失敗したら switch が失敗する）【済】。linux-builder の中で `niri validate` が通ること（`config is valid`）と、存在しないアクションを書くとビルドが失敗することを確かめた【確認済み】。
 - 主レンダーデバイスの誤検出で黒画面になる場合は、`debug { render-drm-device "/dev/dri/renderD128" }` を書く（番号は `ls -l /dev/dri/` で決める）。【確認済み（niri の wiki）】
@@ -112,7 +112,7 @@ nix.linux-builder = {
 sshd は flake に入れない。次の 2 通りで反映する。
 
 - カーネルが変わらない更新：work の Mac で変更を push する。Air で `git pull --ff-only` して、`sudo nixos-rebuild switch --flake path:. --no-update-lock-file`（または `boot`）を実行する。cache.nixos.org に無い物は Air が自分でビルドする。
-- カーネルが変わる更新（`nix flake update` など）：work の Mac の linux-builder でビルドし、Air の sshd を一時的に有効にして `nix copy --no-check-sigs` で送り、Air で `nixos-rebuild boot` する。手順は `docs/migrate-existing-nixos.md`。
+- カーネルが変わる更新（`nix flake update` など）：Air で直接ビルドする。`sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4` を電源につないで実行し、再起動する。数時間かかる見込みで、メモリが 8 GB なのでスワップを足す。手順と注意は `docs/migrate-existing-nixos.md` の 6.4 節。sshd は使わない。
 
 カーネルが変わるかどうかは、`nix eval --raw path:.#nixosConfigurations.air-nixos.config.boot.kernelPackages.kernel.outPath` と、Air の `readlink /run/current-system/kernel` の store path を比べて分かる。
 

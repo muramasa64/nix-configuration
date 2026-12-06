@@ -172,7 +172,7 @@ nix copy --no-check-sigs --to ssh-ng://kazuhiko@<air> $(readlink ./result-air)
 
 **(d) 移行後の sshd の扱い**
 
-決定 B：sshd は flake に入れない。flake の設定を `boot` で入れた時点で、`/etc/nixos` の sshd の設定は使われなくなり、sshd は止まる。以後の更新は 6 節の手順で行う。カーネルが変わる更新のときだけ、一時的に sshd を有効にして送る（6.4 節。移行後は `/etc/nixos` の設定を使えないので、手順 5 の (a) をそのまま繰り返すことはできない）。
+決定 B：sshd は flake に入れない。flake の設定を `boot` で入れた時点で、`/etc/nixos` の sshd の設定は使われなくなり、sshd は止まる。以後の更新は 6 節の手順で行う。カーネルが変わる更新も、sshd を使わずに Air で直接ビルドする（6.4 節）。この手順 5 の (a) から (b) は、初回の移行のために 1 度だけ使った方法で、移行後はもう使わない。
 
 - 代わりの方法（Air から取りに行く）：work の Mac の Remote Login を有効にして、Air の root から `nix copy --no-check-sigs --from ssh-ng://<利用者>@<work>` で取る。決定で使わないことにしたので、ここでは詳細を書かない。
 
@@ -221,7 +221,7 @@ journalctl -b -p warning --no-pager | head -50
 - `uname -r` が `7.3.7` 系になっていること。
 - `systemctl --failed` が空であること。
 - Wi-Fi がつながり、`/lib/firmware/vendor` にファームウェアがあること。
-- Hyprland が起動し、GPU で描画していること。
+- niri が起動し、GPU で描画していること。
 
 そのあとの更新の方法は、6 節に書いた（sshd は flake に入れない）。
 
@@ -239,7 +239,7 @@ journalctl -b -p warning --no-pager | head -50
 
 決定済み：
 
-1. **Hyprland**：決定 A。最初の flake への移行では Hyprland を**残す**。移行が動いたことを確かめてから、niri を足し、niri が動いたら Hyprland を外すか、フォールバックとして残すかを決める。
+1. **Hyprland**：決定 A（2026-12-06）は、移行時は Hyprland を残す、だった。niri が動いたので、2026-12-07 に決定を変更して Hyprland を外した。`air-nixos` から `programs.hyprland` と、Hyprland 用に入れていた `kitty` を外し、greetd と tuigreet は `--cmd niri-session` だけにした。`~/.config/hypr` は Air の home に残るが、flake は管理しない。元に戻すときは `programs.hyprland.enable = true;` を足す。
 2. **初回の反映の方法**：決定 A。`nixos-rebuild boot` して再起動する。カーネルが変わるため。
 3. **クロージャの渡し方**：決定。Air の sshd を一時的に有効にして（手順 5 の (a)）、work の Mac から `nix copy --to ssh-ng://kazuhiko@<air>` で送る。
 4. **リポジトリを Air に持ってくる方法**：決定 B。push して、Air で https により clone する（手順 4）。work の Mac の Remote Login は使わない。
@@ -253,7 +253,7 @@ journalctl -b -p warning --no-pager | head -50
   - 対応：iwd の指定を外し、wpa_supplicant に戻した。旧方式の世代（`/etc/nixos`、25.11、wpa_supplicant）では、同じアクセスポイントにつながっていた（利用者の報告）。
   - 戻したあとも、新しいカーネルで wpa_supplicant がつながるかは、実機で確かめる【未確認】。つながらなければ、有線（USB Ethernet）かテザリングで回線を確保し、旧世代で起動して調べる。
 
-7. **移行後に sshd を残すか**：決定 B。flake に入れない（`hosts/air-nixos/default.nix` に `services.openssh` を書かない）。Air の設定は GitHub 経由で取り、Air で `nixos-rebuild` する。カーネルが変わる更新のときだけ、今回と同じく一時的に sshd を有効にして、work の Mac から送る。
+7. **移行後に sshd を残すか**：決定 B。flake に入れない（`hosts/air-nixos/default.nix` に `services.openssh` を書かない）。Air の設定は GitHub 経由で取り、Air で `nixos-rebuild` する。カーネルが変わる更新も、sshd を使わず Air で直接ビルドする（2026-12-07 の追加の決定。`air-nixos-ssh` のような別構成は作らない。6.4 節）。
 
 ## 5. 実機で確認すること
 
@@ -261,16 +261,14 @@ journalctl -b -p warning --no-pager | head -50
 - 手順 6 で、Air と work の Mac の `drvPath` が一致するか。
 - 新しいカーネル（7.3.7）で、Wi-Fi、音、スリープ、輝度、キーボードバックライトが動くか。
 - 起動時のエラー（AVD、firmware、`systemctl --failed`）。
-- Hyprland の設定ファイル（`~/.config/hypr`）が Hyprland 0.57.2 で読めるか。旧版からの設定構文の変更は調べていない【未確認】。
 - niri とキーボードの追加（6.2 節）のあとで確かめること：
-  - ログイン画面（tuigreet）に niri と Hyprland の両方が出て、どちらでも入れること。
+  - ログイン画面（tuigreet）から niri に入れること。
   - niri が起動すること。黒画面なら `config/niri/config.kdl` の `debug { render-drm-device "/dev/dri/renderD128" }`（番号は `ls -l /dev/dri/`）を試す。
   - waybar、mako、swaybg、ghostty（`Mod+Return`）、fuzzel（`Mod+D`）が動くこと。ghostty が動かなければ foot に替える。
   - xremap：`systemctl --user status xremap` と `journalctl --user -u xremap`、`systemctl --user show-environment | rg NIRI_SOCKET`。左 Option + j k l i u o、Ctrl + H（Backspace）、スペース兼 Shift、`¥` と `_`、Emacs 風 Ctrl が効くこと。端末で素の Ctrl キーが届くこと（`xremap --list-windows` で app_id を確かめる）。
   - Dvorak が、ログイン画面、TTY（`console.useXkbConfig`）、niri のすべてで効いていること。`Hangul` と `Hangul_Hanja` のキーシム名は `wev` で確かめる。
   - fcitx5 と Mozc で、GTK、Qt、Electron、Chromium の各アプリに入力できること。かなで有効、英数で無効になること。
   - 輝度とキーボードバックライトのキー（`brightnessctl`、`video` グループ）、音量キー（`wpctl`）、スクリーンロック（`Super+Alt+L`）、polkit の認証画面。
-  - Hyprland のセッションが、これまでどおり動くこと。
 - 既知の問題：起動後に輝度が変わらない（AsahiLinux/linux#499）。
   - 症状：`apple-panel-bl`（`max_brightness` 420）に値を書くと sysfs の `brightness` は追従し、`brightnessctl` も終了コード 0 だが、画面は 0 のときだけ暗くなり、0 より大きければどの値でも同じ明るさになる（2 段階）。niri の輝度キーも、最初の 1 回だけ効いて、以後は変わらないように見える。
   - 切り分けの経緯（2026-12-07、実機）：`strace` で、キー 1 回ごとに `brightnessctl -q -d apple-panel-bl set 5%+` が execve され、終了コード 0 だった。`niri msg action spawn -- brightnessctl set 5%+` を 3 回実行すると毎回値が変わった（315、336、357）。`wev` では輝度キーが niri に毎回消費された。xremap を止めても同じだった。つまり niri、spawn、brightnessctl、権限、環境は原因ではなく、DCP（appledrm、カーネル 7.3.7）が輝度を画面に反映していない。
@@ -336,22 +334,33 @@ readlink /run/current-system/kernel
 ```
 2026-12-07 時点の実測：どちらも `/nix/store/7kyzz7ibgq3gnr97hvf9pkdik2hv9vq5-linux-asahi-7.3.7`（`Image` の親ディレクトリ）で一致した。niri とキーボードの追加の前後で、カーネルは変わっていない。
 
-### 6.4 カーネルが変わる更新
+### 6.4 カーネルが変わる更新（Air で直接ビルドする）
 
-`nix flake update` など、カーネルの store path が変わる更新は、Air で自分でビルドしない（カーネルのビルドに work の Mac で約 58 分かかった）。work の Mac でビルドして、Air に送る。
+決定（2026-12-07）：`nix flake update` など、カーネルの store path が変わる更新は、sshd を使わず、Air で直接ビルドして入れる。`air-nixos-ssh` のような別構成は作らない。work の Mac の linux-builder で先にビルドして送る方法は使わない。
 
-移行後の Air は `/etc/nixos` の設定を使わない。古い `/etc/nixos` で `nixos-rebuild switch` すると、旧方式のモジュールと nixpkgs 25.11 に戻ってしまうので、してはいけない。sshd を一時的に有効にするには、flake の中に sshd を足した**別の**構成を持つのがよい【提案。まだ実装していない】。
-
-```nix
-# flake.nix の nixosConfigurations に、air-nixos とは別に足す案
-"air-nixos-ssh" = (mkNixosSystem { hostname = "air-nixos"; username = "kazuhiko"; }).extendModules {
-  modules = [
-    { services.openssh.enable = true; nix.settings.trusted-users = [ "root" "kazuhiko" ]; }
-  ];
-};
+```sh
+cd ~/.config/nix-configuration
+git pull --ff-only && git log -1
+sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4
+sudo reboot
 ```
 
-- 使い方：work の Mac で `air-nixos-ssh` の `toplevel` をビルドする（カーネルは `air-nixos` と同じなので、1 度ビルドすれば共通）。Air で `air-nixos-ssh` に `switch` して sshd を起動し、手順 5 の (b) で送る。送り終えたら、Air で `air-nixos`（sshd 無し）に `switch` して sshd を止める。
-- `air-nixos` の設定には sshd が入らないので、決定 B（sshd は flake の `air-nixos` に入れない）に反しない。
-- 公開鍵は Air の `~/.ssh/authorized_keys` にすでに入っている（手順 5 の (a)）。消していなければ、`ssh-copy-id` はやり直さなくてよい。
-- この構成を足すかどうかは、必要になったときに利用者が決める。足さない場合は、work の Mac の Remote Login を使う方法（手順 5 の「代わりの方法」）か、Air で時間をかけてビルドする方法になる。
+- カーネルのビルドには、数時間かかる見込みである【推測】。work の Mac の linux-builder（12 コア、24 GiB）で、カーネル `linux-asahi` 7.3.7 のビルドに 3486 秒（約 58 分）かかった。Air は M1 の 8 コア（高性能 4、高効率 4）で、メモリは 8 GB（`free -m` で 7504 MB）。`--cores 4` では、コア数もメモリも少ないぶん、数倍の時間がかかるとみている。実測値は取っていない【未確認】。
+- 電源アダプターにつなぐ。バッテリーで始めない。
+- メモリとスワップに注意する。Air のメモリは 8 GB で、カーネルのビルドには Rust のコンパイルが含まれる。メモリ不足で `Killed` となるのを避けるため、ビルドの前にスワップを足しておく。
+  ```sh
+  free -m
+  swapon --show
+  sudo fallocate -l 16G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+  ```
+  ビルドが終わったら外す（`sudo swapoff /swapfile && sudo rm /swapfile`）。恒久的に持つなら `swapDevices` か `zramSwap.enable = true;` を flake に足す（まだ入れていない。必要になったら利用者が決める）。
+- ビルド中にスリープさせない。蓋を閉じると suspend するので、閉じない。端末を閉じても止まらないように、`tmux` などの中で実行するか、`systemd-inhibit` を付ける。
+  ```sh
+  systemd-inhibit --what=sleep:idle --who=nixos-rebuild --why='kernel build' \
+    sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4
+  ```
+  `tmux` は入っていないので、使うなら `nix run nixpkgs#tmux` で起動する。
+- `--cores` はメモリに余裕があれば 8 まで上げられる。カーネルのビルドは 1 つの derivation で、コア数にほぼ比例して速くなる。ただし、メモリ不足で落ちる危険も上がる。
+- ビルドが途中で止まっても、`nix` は完成した derivation を残すので、同じコマンドを再実行すれば続きから再開する。
+- 起動できなくなったら、systemd-boot のメニューで前の世代を選ぶ（手順 8）。
+- カーネルが変わるかどうかは、6.3 節の方法で、ビルドの前に確かめられる。変わらなければ、この手順は不要で、6.1 節でよい。

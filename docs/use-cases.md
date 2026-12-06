@@ -32,15 +32,15 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 
 - 利用者は fcitx5 と Mozc で日本語を入力する。かなキーで日本語入力を有効にし、英数キーで英字に戻す。
 
-## UC5：カーネルが変わる更新を work の Mac でビルドして Air に反映する
+## UC5：カーネルが変わる更新を Air で直接ビルドして反映する
 
-- nixos-apple-silicon のカーネルには動くバイナリキャッシュが無い。カーネルが変わる更新のときだけ、利用者は work の Mac の linux-builder で `nixosConfigurations.air-nixos` をビルドし、Air の sshd を一時的に有効にして `nix copy` で送り、Air で `nixos-rebuild boot` する。
-- Air 自身ではカーネルをビルドしない。sshd は flake に入れず、送り終えたら止める。
+- nixos-apple-silicon のカーネルには動くバイナリキャッシュが無い。カーネルが変わる更新のときは、利用者は Air で `sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4` を実行し、再起動する。
+- 数時間かかる見込みなので、電源につなぎ、スワップを足し、スリープさせない。sshd は使わない。work の Mac の linux-builder は、初回の移行（カーネルの先行ビルド）で使った。
 
 ## UC6：設定を更新する
 
 - カーネルが変わらない更新（設定の変更、cache.nixos.org にある物の更新）は、work の Mac で変更を push し、Air が GitHub から `git pull` して `nixos-rebuild` する。cache.nixos.org に無い物（xremap など）は Air が自分でビルドする。
-- `nix flake update` のようにカーネルが変わる更新は、work の Mac で行い、UC5 の手順で Air に反映する。
+- `nix flake update` のようにカーネルが変わる更新は、UC5 の手順で Air に反映する。
 - niri の設定ファイル（KDL）を変えたとき、文法エラーがあれば switch の時点で失敗し、壊れた設定は有効にならない。
 
 ## UC7：失敗したときに戻す

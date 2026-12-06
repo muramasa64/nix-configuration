@@ -18,7 +18,7 @@
 - **FR-1**：flake に `nixosConfigurations.air-nixos`（`aarch64-linux`）を追加する。`darwinConfigurations` は変えない。
 - **FR-2**：`nixos-apple-silicon` と `xremap-flake` を flake の input に追加し、`nixpkgs` に `follows` させる。
 - **FR-3**：home-manager の設定は macOS と NixOS で共有する。macOS 専用の部分は `modules/home-manager/darwin.nix` に分け、3 つの darwin ホストが import する。
-- **FR-4**：work の Mac で `nix.linux-builder` を使い、`aarch64-linux` のビルドを任せられる。
+- **FR-4**：work の Mac で `nix.linux-builder` を使い、`aarch64-linux` のビルドを任せられる（初回の移行でカーネルを先行ビルドするために使った。以後の更新では必須ではない）。
 
 ### デスクトップ
 
@@ -42,7 +42,7 @@
 - **NFR-1**：既存の 3 つの darwin ホストの `darwin-rebuild build` の結果は、リファクタリングの前後で同一である。
 - **NFR-2**：この作業では `switch`、`nixos-rebuild`、`push` を実行しない。`sudo` を使わない。
 - **NFR-3**：トークンやシークレット（`/etc/nix/access-tokens.conf` など）を読まず、リポジトリに入れない。
-- **NFR-4**：Air でカーネルをビルドしない。カーネルが変わる更新は、work の Mac の linux-builder でビルドし、Air の sshd を一時的に有効にして送る。カーネルが変わらない更新は、Air が GitHub から取って自分でビルドしてよい。
+- **NFR-4**：カーネルが変わる更新は、sshd を使わず、Air で直接ビルドする（電源接続、スワップ、スリープ防止が前提）。カーネルが変わらない更新は、Air が GitHub から取って自分でビルドする。
 - **NFR-5**：設定の確かさ（確認済み、推測、未確認）を、設計書と `spec.md` の末尾に区別して残す。
 
 ## 要件とユースケースの対応
