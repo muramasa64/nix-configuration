@@ -23,7 +23,7 @@
 ### デスクトップ
 
 - **FR-5**：niri は nixpkgs の `programs.niri` で入れる。ログインは greetd と tuigreet で、`niri-session` を起動する。
-- **FR-6**：ターミナルは ghostty（aarch64 で動かなければ foot）、バーは waybar とする。
+- **FR-6**：ターミナルは ghostty（aarch64 で動かなければ foot）、バーは waybar とする。ghostty の `font-size` は、Mac の 3 ホスト（`test`、`work`、`home`）では共通設定の 14 のまま、`air-nixos` だけ 12 にする（共通設定は変えず、`air-nixos` の home-manager で上書きする）。
 - **FR-7**：niri の設定ファイル（KDL）は store に入れ、switch のときに `niri validate` で検証する。
 
 ### キーボードと入力
