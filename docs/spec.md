@@ -62,21 +62,30 @@ config/niri/config.kdl
 
 第 1 段【済】：`nix.linux-builder.enable = true;`。VM の設定は既定のまま。モジュールの説明に「まず設定を変えずに使う。変えるとビルダー自身をビルドできなくなることがある」とあるため【確認済み】。
 
-第 2 段【予定、利用者が第 1 段を switch して確かめてから】：
+第 2 段【済（ビルドまで。switch は利用者）】。第 1 段の switch 後に、`nix daemon` 経由で aarch64-linux のビルドが linux-builder に回ることを確認した【確認済み】：
 
 ```nix
 nix.linux-builder = {
   enable = true;
   maxJobs = 4;
   config = {
-    virtualisation.cores = 8;
-    virtualisation.darwin-builder.memorySize = 16 * 1024;
+    virtualisation.cores = 12;
+    virtualisation.darwin-builder.memorySize = 24 * 1024;
     virtualisation.darwin-builder.diskSize = 100 * 1024;
   };
 };
 ```
 
-数値は見積もりで【推測】、オプション名と単位は【未確認】。Netskope の証明書で VM 内の取得が失敗したら、`nix.settings.builders-use-substitutes = lib.mkForce false;` で、ホストの Nix に取得させる。
+オプション名と単位（MiB）、VM の既定値（コア 1、メモリ 3072 MiB、ディスク 20480 MiB）は、work の設定を評価して確かめた【確認済み】。数値の根拠は次のとおりで、実測ではない【推測】。
+
+- コア 12：work の Mac は 18 コア（`hw.ncpu`）。カーネルのビルドは並列度に比例して速くなるので、ホストの作業を残して 12 を渡す。
+- メモリ 24 GiB：ホストは 64 GiB。カーネル（Rust 付き）のリンクと、並行する derivation のために、既定の 3 GiB では足りないと見込む。
+- ディスク 100 GiB：カーネルのビルド木、stdenv、rustc、LLVM、nixpkgs 全体の閉包を置く。qcow2 は疎なので、ホストの空きは使った分だけ減る【推測】。
+- `maxJobs = 4`：同時に走る derivation の数。コア数より小さくして、メモリを使い切らないようにする。
+
+既存の `/var/lib/linux-builder/nixos.qcow2` は、ディスクの大きさを変えても古い大きさのまま残る。反映するには、デーモンを止めてこのファイルを消し、VM を作り直す。
+
+`nix daemon` が `builder@linux-builder` を使うことは確認した。接続には `/etc/nix/machines` の `publicHostKey`（7 列目）が使われるので、`known_hosts` の設定は要らない【推測。`sudo ssh` で手動接続したときだけ、ホストキーの確認が出る】。Netskope の証明書で VM 内の取得が失敗したら、`nix.settings.builders-use-substitutes = lib.mkForce false;` で、ホストの Nix に取得させる。
 
 ## 5. niri
 

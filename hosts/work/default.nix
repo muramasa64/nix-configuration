@@ -13,7 +13,18 @@
     ssl-cert-file = /etc/ssl/certs/ca-certificates.crt;
   };
 
-  nix.linux-builder.enable = true;
+  # Builds the nixos-apple-silicon kernel (no binary cache) for air-nixos.
+  # The VM disk is a sparse qcow2; an existing /var/lib/linux-builder/nixos.qcow2
+  # keeps its old size until it is deleted.
+  nix.linux-builder = {
+    enable = true;
+    maxJobs = 4;
+    config = {
+      virtualisation.cores = 12;
+      virtualisation.darwin-builder.memorySize = 24 * 1024; # MiB
+      virtualisation.darwin-builder.diskSize = 100 * 1024; # MiB
+    };
+  };
 
   system.defaults.dock = {
     persistent-apps = [
