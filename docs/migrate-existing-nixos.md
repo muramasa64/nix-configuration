@@ -89,6 +89,7 @@ nix build path:.#nixosConfigurations.air-nixos.config.system.build.toplevel \
   --no-update-lock-file -L --out-link ./result-air
 readlink ./result-air
 ```
+- 実測（2026-12-06、work の Mac の linux-builder が 12 コア、メモリ 24 GiB）：カーネル `linux-asahi` 7.3.7 のビルドに 3486 秒（約 58 分）、そのあとの `toplevel` に 374 秒。`toplevel` の閉包は 7.1 GiB（Hyprland、firefox、kitty を含む）。Air のディスクの空きは、これに古い世代の分を足した量が要る。
 - 最初の 1 回はカーネルのビルドで時間がかかる。カーネル `linux-asahi`（7.3.7）を単独で先にビルドしておくと、待ち時間が減る（`nix build path:.#nixosConfigurations.air-nixos.config.boot.kernelPackages.kernel`）。
 - `./result-air` は `.gitignore` の `result-*` に一致するので、コミットされない。
 
