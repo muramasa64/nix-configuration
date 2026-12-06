@@ -13,6 +13,7 @@
 
   networking.hostName = hostname;
   networking.networkmanager.enable = true;
+  networking.networkmanager.wifi.backend = "iwd";
 
   users.users.${username} = {
     isNormalUser = true;
