@@ -1,15 +1,54 @@
 #!/usr/bin/env bash
 # Darwin: nix flake update → switch → パッケージ変更差分表示 → flake.lock を差分つきで jj commit
 #   既存の change は書き換えず、flake.lock の更新は常に新しい change に積む
-# Linux (NixOS, Air): git pull --ff-only → ビルド → パッケージ変更差分表示 → switch か boot
-#   flake.lock は更新せず、jj も使わない（flake.lock は Mac で更新して push する）
+# Linux (NixOS, Air): jj で main@origin に追従 → ビルド → パッケージ変更差分表示 → switch か boot
+#   flake.lock は更新せず、jj でコミットもしない（flake.lock は Mac で更新して push する）
 # Usage: ./nix-update.sh [flake-target]   (Linux のターゲットは省略するとホスト名)
-# テスト用: NIX_UPDATE_OS, NIX_UPDATE_CURRENT_SYSTEM, NIX_UPDATE_DRY_RUN (Linux の処理だけに効く)
+# テスト用: NIX_UPDATE_OS, NIX_UPDATE_CURRENT_SYSTEM, NIX_UPDATE_DRY_RUN, NIX_UPDATE_SYNC_ONLY (Linux の処理だけに効く)
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-# NixOS: flake.lock は更新せず、pull → build → 差分表示 → switch / boot を行う
+# Air の clone を jj で main@origin に追従させる。ローカルの変更があるときは何も動かさずに止める
+sync_with_jj() {
+  if ! command -v jj >/dev/null; then
+    echo "==> jj is not installed." >&2
+    exit 1
+  fi
+  if [[ ! -d .jj ]]; then
+    echo "==> This clone is not managed by jj yet. Run once:" >&2
+    echo "      jj git init --colocate && jj bookmark track main@origin" >&2
+    exit 1
+  fi
+
+  # @ が空で説明も無いときだけ動かす（ローカルの変更や説明を失わないため）
+  if [[ "$(jj log -r @ --no-graph -T 'if(empty && description == "", "clean", "dirty")')" != "clean" ]]; then
+    echo "==> The working copy has local changes or a description; not moving it. Check 'jj st'." >&2
+    exit 1
+  fi
+
+  echo "==> jj git fetch"
+  jj git fetch
+
+  # main@origin にないローカルのコミット（@ の親まで）があれば動かさない
+  local local_only
+  local_only="$(jj log -r 'main@origin..@-' --no-graph -T 'commit_id.short() ++ " " ++ description.first_line() ++ "\n"')"
+  if [[ -n "$local_only" ]]; then
+    echo "==> There are local commits that are not on main@origin; not moving the working copy:" >&2
+    echo "$local_only" >&2
+    exit 1
+  fi
+
+  if [[ "$(jj log -r @- --no-graph -T 'commit_id')" == "$(jj log -r main@origin --no-graph -T 'commit_id')" ]]; then
+    echo "==> Already on main@origin."
+  else
+    echo "==> jj new main@origin"
+    jj new main@origin
+  fi
+  jj log -r @- --no-graph -T '"==> At " ++ commit_id.short() ++ " " ++ description.first_line() ++ "\n"'
+}
+
+# NixOS: flake.lock は更新せず、jj で追従 → build → 差分表示 → switch / boot を行う
 update_linux() {
   local target="${1:-$(uname -n)}"
   local current="${NIX_UPDATE_CURRENT_SYSTEM:-/run/current-system}"
@@ -17,11 +56,14 @@ update_linux() {
   local flake_ref="path:."
   local nix_opts=(--no-update-lock-file --max-jobs 1 --cores 4)
 
-  echo "==> git pull --ff-only"
   if [[ -n "$dry" ]]; then
+    echo "==> jj sync"
     echo "(dry-run) skipped"
   else
-    git pull --ff-only
+    sync_with_jj
+  fi
+  if [[ -n "${NIX_UPDATE_SYNC_ONLY:-}" ]]; then
+    return 0
   fi
 
   local old_system old_kernel new_kernel
