@@ -14,6 +14,13 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = false;
 
+  # home-manager sets LANG=ja_JP.UTF-8 (shared with macOS); the locale has to exist on the system too
+  i18n.supportedLocales = [
+    "C.UTF-8/UTF-8"
+    "en_US.UTF-8/UTF-8"
+    "ja_JP.UTF-8/UTF-8"
+  ];
+
   networking.hostName = hostname;
   networking.networkmanager.enable = true;
 
@@ -33,6 +40,9 @@
     wget
     git
   ];
+
+  # Same as darwin: fish is the interactive shell (ghostty runs it), the login shell stays bash
+  programs.fish.enable = true;
 
   programs.hyprland.enable = true;
 
