@@ -152,6 +152,8 @@ nano /mnt/etc/nixos/configuration.nix
 
   networking.hostName = "air-nixos";
   networking.networkmanager.enable = true;
+  # ガイドは iwd を勧めるが、この Air（TDWN のアクセスポイント）では iwd でつながらなかった。
+  # つながらなければ、この行を消す（NetworkManager の既定は wpa_supplicant）
   networking.networkmanager.wifi.backend = "iwd";
 
   time.timeZone = "Asia/Tokyo";

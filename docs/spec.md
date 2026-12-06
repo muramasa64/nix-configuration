@@ -123,7 +123,7 @@ NixOS が入っていない Air には `docs/install-nixos-apple-silicon.md`（1
 1. バックアップとローカルスナップショットの削除。macOS が 27 より前であることを確認する。
 2. リリース ISO（`nixos-26.11.20260723.e2587ca-apple-silicon-release-2026-07-30.iso`）を USB に書く。
 3. Asahi インストーラーで macOS を縮め、`UEFI environment only` で `NixOS` を作り、permissive security にする。
-4. USB から起動し、最小の `configuration.nix`（`hardware.asahi.enable`、`systemd-boot`、iwd、openssh、`trusted-users`）で `nixos-install`。
+4. USB から起動し、最小の `configuration.nix`（`hardware.asahi.enable`、`systemd-boot`、openssh、`trusted-users`）で `nixos-install`。Wi-Fi は NetworkManager の既定（wpa_supplicant）。ガイドは iwd を勧めるが、Air では iwd でつながらなかった（`docs/migrate-existing-nixos.md` の 4 節の 6）。
 5. work の Mac で `nix build .#nixosConfigurations.air-nixos.config.system.build.toplevel --no-update-lock-file` を実行し、`nix copy --to ssh-ng://kazuhiko@<Air>` で送る。
 6. Air で `sudo nixos-rebuild switch --flake .#air-nixos --no-update-lock-file`。work の Mac と同じコミットで行う。
 

@@ -9,7 +9,7 @@
 - `nixos-version`：`25.11.20251112.c5ae371`。
 - `/etc/nixos` は flake ではなく、`configuration.nix`、`hardware-configuration.nix`、`apple-silicon-support/`（手でコピーした旧方式のモジュール、2025-07-30 付）。
 - `configuration.nix` の要点：`systemd-boot`、`canTouchEfiVariables = false`、NetworkManager（既定の wpa_supplicant）、ユーザー `kazuhiko`（`wheel`、tree、kitty、firefox、jujutsu）、vim、wget、git、`programs.hyprland.enable = true`、`stateVersion = "25.11"`、`nix.settings.experimental-features` は設定済み。`networking.hostName` は未設定。
-- この flake の `air-nixos`（コミット 6）は、この内容を `hosts/air-nixos/default.nix` と `hardware-configuration.nix`（貼られた内容そのまま）に移し、`hardware.asahi.enable = true;`、`networking.hostName = "air-nixos";`、`networking.networkmanager.wifi.backend = "iwd";` を足したもの。`stateVersion` は 25.11 のまま。
+- この flake の `air-nixos`（コミット 6）は、この内容を `hosts/air-nixos/default.nix` と `hardware-configuration.nix`（貼られた内容そのまま）に移し、`hardware.asahi.enable = true;`、`networking.hostName = "air-nixos";`を足したもの。Wi-Fi は NetworkManager の既定（wpa_supplicant）のままで、iwd は使わない（4 節の 6）。`stateVersion` は 25.11 のまま。
 - この flake の nixpkgs は `27.05.20261201`（nixos-unstable 相当）、カーネルは `linux-asahi` 7.3.7、Mesa は 26.3.1、Hyprland は 0.57.2 に評価される【確認済み（評価）】。
 
 ## 1. 版の飛びで注意すること
@@ -216,7 +216,6 @@ uname -r
 systemctl --failed
 ls /lib/firmware/vendor | head
 nmcli device status
-iwctl station wlan0 show
 journalctl -b -p warning --no-pager | head -50
 ```
 - `uname -r` が `7.3.7` 系になっていること。
@@ -236,7 +235,7 @@ journalctl -b -p warning --no-pager | head -50
 
 ## 4. 利用者が決めること
 
-決定済み 7 件（2026-12-06、2026-12-07）。未決はない。
+決定済み 7 件（2026-12-06、2026-12-07。6 は 2026-12-07 に変更）。未決はない。
 
 決定済み：
 
@@ -246,12 +245,13 @@ journalctl -b -p warning --no-pager | head -50
 4. **リポジトリを Air に持ってくる方法**：決定 B。push して、Air で https により clone する（手順 4）。work の Mac の Remote Login は使わない。
 
 5. **home-manager**：決定 A。最初の反映から有効にする。`mkNixosSystem` が `home-manager` の NixOS モジュールを含み、`kazuhiko` の home-manager 設定（`common.nix`）が有効になることを評価で確かめた【確認済み】（ユーザーは `kazuhiko` の 1 人、`home.homeDirectory` は `/home/kazuhiko`、`home.stateVersion` は 25.11、パッケージは 43 個）。
-6. **Wi-Fi のバックエンド**：決定 B。iwd にする。`networking.networkmanager.wifi.backend = "iwd";` を `hosts/air-nixos/default.nix` に入れた（nixos-apple-silicon のガイドの書き方）。評価で `iwd` が有効、`wpa_supplicant` が無効になり、`iwd.service` が `toplevel` に入ることを確かめた【確認済み】。理由は、ガイドが「Broadcom では wpa_supplicant が WPA3 に対応しないので iwd を勧める」と書いているため。
+6. **Wi-Fi のバックエンド**：決定 A（2026-12-07 に B から変更）。NetworkManager の既定の wpa_supplicant のままにする。`hosts/air-nixos/default.nix` に Wi-Fi のバックエンドの指定は書かない。
 
-  移行で挙動が変わる点：
-  - 接続の仕組みが wpa_supplicant から iwd に替わる。NetworkManager に保存された Wi-Fi の接続情報がそのまま使えるかは【未確認】。つながらなければ、`nmcli device wifi connect <SSID> --ask` か、`iwctl station wlan0 connect <SSID>` で入れ直す。
-  - 反映の前に、有線（USB Ethernet）か、スマートフォンのテザリングなど、別の回線を用意しておく。
-  - 戻し方：前の世代を選んで起動する（手順 8）。iwd の接続情報は `/var/lib/iwd` に保存される。
+  経緯：2026-12-06 の決定 B では、nixos-apple-silicon のガイドが iwd を勧める（Broadcom では wpa_supplicant が WPA3 に対応しないため）ので、`networking.networkmanager.wifi.backend = "iwd";` を入れた。Air で試したところ、iwd ではつながらなかった。
+  - 症状：アクセスポイント（TDWN）の 4 つの BSS のすべてで、iwd のログに `connect-failed status 1`、NetworkManager に `net.connman.iwd.Failed Operation failed` が出た。`nmcli device wifi connect <SSID> --ask` と `iwctl station wlan0 connect <SSID>` の両方で失敗し、パスワードは画面で確認済みだった。
+  - 原因は分かっていない【未確認】。iwd と、この Air の Wi-Fi チップ（Broadcom の brcmfmac）、またはこのアクセスポイントとの相性が疑われる。カーネル 7.3.7 の brcmfmac やファームウェアの問題である可能性もあり、その場合は wpa_supplicant でもつながらない。
+  - 対応：iwd の指定を外し、wpa_supplicant に戻した。旧方式の世代（`/etc/nixos`、25.11、wpa_supplicant）では、同じアクセスポイントにつながっていた（利用者の報告）。
+  - 戻したあとも、新しいカーネルで wpa_supplicant がつながるかは、実機で確かめる【未確認】。つながらなければ、有線（USB Ethernet）かテザリングで回線を確保し、旧世代で起動して調べる。
 
 7. **移行後に sshd を残すか**：決定 B。flake に入れない（`hosts/air-nixos/default.nix` に `services.openssh` を書かない）。Air の設定は GitHub 経由で取り、Air で `nixos-rebuild` する。カーネルが変わる更新のときだけ、今回と同じく一時的に sshd を有効にして、work の Mac から送る。
 
@@ -275,6 +275,21 @@ journalctl -b -p warning --no-pager | head -50
 ## 6. 移行後の更新
 
 移行（`air-nixos` の初回の反映）が済んだあとの更新の手順。sshd は flake に入れない。
+
+### 6.0 旧世代（`/etc/nixos`、25.11）で起動した Air から flake の世代を入れる
+
+Wi-Fi の問題などで、Air が旧世代（`/etc/nixos`、25.11、wpa_supplicant）で起動しているときの手順。ネットワークにつないでから、次を実行する。
+```sh
+cd ~/.config/nix-configuration
+git pull --ff-only
+git log -1
+sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4
+sudo reboot
+```
+問題がないことを、work の Mac で確かめた（2026-12-07）。
+- 旧世代の Nix（nixpkgs `c5ae371`、25.11.20251112）は **2.31.2**【確認済み】。work の Mac で同じ Nix 2.31.2 を使って、`air-nixos` の `toplevel` の `drvPath` を評価したところ、新しい Nix（2.35.6）で評価した結果と**同じ**だった【確認済み】。つまり、旧世代の Nix で 27.05 の flake を評価できる。ビルド自体は旧世代の nix-daemon が行う。評価が同じ derivation になることは確かめたが、旧世代の daemon でビルドが通ることは、この Mac では実行していない【未確認】。同じ旧世代の Nix で、初回の移行（世代の作成）が成功した実績がある（利用者の報告）。
+- `boot` で入れてよい。カーネルが 6.17 系から 7.3.7 に変わる（旧世代は旧カーネル）ので、`switch` ではなく `boot` にして再起動する。ESP の m1n1 と U-Boot は、旧世代で起動できた実績があり、新しい世代の物で上書きされても起動できることも、初回の移行で確かめられている（旧世代から新世代、新世代から旧世代のどちらの向きでも起動した）。
+- カーネル（`/nix/store/7kyzz7ib…-linux-asahi-7.3.7`）は Air に送ってあるので、再ビルドは起きない。xremap などは Air が自分でビルドする（6.2 節）。ガベージコレクションをしていれば、送った物が消えている可能性がある。そのときは `nix-collect-garbage` の実行履歴を確かめ、消えていたら work の Mac から送り直す（6.4 節）。
 
 ### 6.1 カーネルが変わらない更新（設定の変更など）
 
