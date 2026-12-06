@@ -227,7 +227,19 @@ journalctl -b -p warning --no-pager | head -50
 
 ### 手順 10：`/etc/nixos` の扱い
 
-動作を確認したら、`/etc/nixos` を `/etc/nixos.old-YYYYMMDD` に退避する（消さない）。以後、`nixos-rebuild` は `--flake` で行う。チャンネル（`nix-channel`）は使わなくなるが、削除は必須ではない。
+決定（2026-12-07）：動作を確認したら、Air で `/etc/nixos` を退避する。消さない。
+```sh
+sudo mv /etc/nixos /etc/nixos.old
+```
+- 退避先は `/etc/nixos.old`（日付は付けない）。中身（旧方式の `configuration.nix`、`hardware-configuration.nix`、`apple-silicon-support/`）は、戻すときの手がかりとして残る。
+- **以後の `nixos-rebuild` には、必ず `--flake` を付ける。** 付け忘れると、`nixos-rebuild` は `/etc/nixos/configuration.nix` を探し、見つからずにエラーになる（メッセージは `file 'nixos-config' was not found in the Nix search path` のような内容と思われる【推測。実機では未確認】）。エラーで止まるだけで、システムは変わらない。誤って旧方式のまま通ってしまうことを、この退避で防いでいる。
+  ```sh
+  sudo nixos-rebuild switch --flake path:. --no-update-lock-file     # カーネルが変わらない更新（6.1 節）
+  sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4   # カーネルが変わる更新（6.4 節）
+  ```
+  `path:.` はリポジトリ（`~/.config/nix-configuration`）の中で実行する。`--flake` の `#air-nixos` は、ホスト名が `air-nixos` と一致していれば省ける（`networking.hostName = "air-nixos"`）。
+- 旧方式に戻したいときは、`sudo mv /etc/nixos.old /etc/nixos` で戻し、旧世代（世代 7 など）を systemd-boot のメニューで選んで起動する（手順 8）。旧世代の起動だけなら、`/etc/nixos` は要らない。
+- チャンネル（`nix-channel`）は使わなくなる。削除は必須ではない。
 
 ## 3. このあとの作業（niri などへの接続）
 
