@@ -1,10 +1,130 @@
 #!/usr/bin/env bash
-# nix flake update → switch → パッケージ変更差分表示 → flake.lock を差分つきで jj commit
-# 既存の change は書き換えず、flake.lock の更新は常に新しい change に積む
-# Usage: ./nix-update.sh [flake-target]
+# Darwin: nix flake update → switch → パッケージ変更差分表示 → flake.lock を差分つきで jj commit
+#   既存の change は書き換えず、flake.lock の更新は常に新しい change に積む
+# Linux (NixOS, Air): git pull --ff-only → ビルド → パッケージ変更差分表示 → switch か boot
+#   flake.lock は更新せず、jj も使わない（flake.lock は Mac で更新して push する）
+# Usage: ./nix-update.sh [flake-target]   (Linux のターゲットは省略するとホスト名)
+# テスト用: NIX_UPDATE_OS, NIX_UPDATE_CURRENT_SYSTEM, NIX_UPDATE_DRY_RUN (Linux の処理だけに効く)
 set -euo pipefail
 
 cd "$(dirname "$0")"
+
+# NixOS: flake.lock は更新せず、pull → build → 差分表示 → switch / boot を行う
+update_linux() {
+  local target="${1:-$(uname -n)}"
+  local current="${NIX_UPDATE_CURRENT_SYSTEM:-/run/current-system}"
+  local dry="${NIX_UPDATE_DRY_RUN:-}"
+  local flake_ref="path:."
+  local nix_opts=(--no-update-lock-file --max-jobs 1 --cores 4)
+
+  echo "==> git pull --ff-only"
+  if [[ -n "$dry" ]]; then
+    echo "(dry-run) skipped"
+  else
+    git pull --ff-only
+  fi
+
+  local old_system old_kernel new_kernel
+  old_system="$(readlink -f "$current")"
+  old_kernel="$(dirname "$(readlink -f "$current/kernel")")"
+
+  echo "==> Evaluating the kernel of .#nixosConfigurations.$target..."
+  new_kernel="$(nix eval --raw "$flake_ref#nixosConfigurations.$target.config.boot.kernelPackages.kernel.outPath")"
+
+  local kernel_changed=false
+  if [[ "$old_kernel" != "$new_kernel" ]]; then
+    kernel_changed=true
+    cat <<MSG
+
+==> The kernel changes:
+      now: $old_kernel
+      new: $new_kernel
+    Building a kernel takes several hours on this machine (about 1 hour on a 12-core Mac).
+    - Connect the power adapter and do not close the lid (sleep stops the build).
+    - Memory is limited (8 GB on the Air). Add swap first if there is none (see docs/migrate-existing-nixos.md, 6.4).
+    - Run this in tmux or on a console so that closing a terminal does not stop it.
+    - If you stop it, running this script again resumes from the finished derivations.
+
+MSG
+    if [[ -n "$dry" ]]; then
+      echo "(dry-run) assuming yes"
+    else
+      local answer
+      read -r -p "Continue? [y/N] " answer
+      if [[ "$answer" != [yY]* ]]; then
+        echo "Aborted."
+        exit 1
+      fi
+    fi
+  fi
+
+  local tmp
+  tmp="$(mktemp -d)"
+  # tmp is local to this function, so expand it now instead of when the trap runs
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+
+  echo "==> Building .#nixosConfigurations.$target..."
+  local build_cmd=(nix build "$flake_ref#nixosConfigurations.$target.config.system.build.toplevel" "${nix_opts[@]}" --out-link "$tmp/result")
+  if [[ "$kernel_changed" == true ]] && command -v systemd-inhibit >/dev/null; then
+    build_cmd=(systemd-inhibit --what=sleep:idle --who=nix-update --why="kernel build" "${build_cmd[@]}")
+  fi
+  if command -v nom >/dev/null; then
+    "${build_cmd[@]}" --log-format internal-json -v 2>&1 | nom --json
+  else
+    "${build_cmd[@]}" --print-build-logs
+  fi
+
+  local new_system
+  new_system="$(readlink -f "$tmp/result")"
+  echo ""
+  if [[ "$old_system" == "$new_system" ]]; then
+    echo "==> No changes."
+    return 0
+  fi
+  echo "==> Package changes:"
+  nix store diff-closures "$old_system" "$new_system"
+
+  # initrd と kernel-params は起動時にしか効かないので、switch ではなく boot にする
+  local reasons=()
+  if [[ "$kernel_changed" == true ]]; then
+    reasons+=("kernel")
+  fi
+  if [[ "$(readlink -f "$old_system/initrd")" != "$(readlink -f "$new_system/initrd")" ]]; then
+    reasons+=("initrd")
+  fi
+  if ! cmp -s "$old_system/kernel-params" "$new_system/kernel-params"; then
+    reasons+=("kernel-params")
+  fi
+
+  local action=switch
+  if ((${#reasons[@]} > 0)); then
+    action=boot
+    echo ""
+    echo "==> ${reasons[*]} changed: using 'nixos-rebuild boot' (takes effect after a reboot)."
+  fi
+
+  local rebuild_cmd=(sudo nixos-rebuild "$action" --flake "$flake_ref#$target" "${nix_opts[@]}")
+  echo "==> ${rebuild_cmd[*]}"
+  if [[ -n "$dry" ]]; then
+    echo "(dry-run) not executed"
+  else
+    "${rebuild_cmd[@]}"
+  fi
+
+  if [[ "$action" == boot ]]; then
+    echo ""
+    echo "==> Reboot to use the new generation: sudo reboot"
+    echo "    (if it does not boot, pick the previous generation in the systemd-boot menu)"
+  fi
+}
+
+case "${NIX_UPDATE_OS:-$(uname -s)}" in
+  Linux)
+    update_linux "${1:-}"
+    exit 0
+    ;;
+esac
 
 # フレークのターゲットを決定（引数 > ユーザー名で自動検出）
 if [[ -n "${1:-}" ]]; then
