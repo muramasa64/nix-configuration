@@ -23,7 +23,7 @@ modules/nixos/desktop-niri.nix              niri、greetd、周辺パッケー�
 modules/nixos/keyboard.nix                  XKB（TTY 用）、uinput、xremap
 modules/nixos/input-method.nix              fcitx5 と Mozc
 modules/home-manager/niri.nix               KDL の検証と配置
-modules/home-manager/darwin.nix             common.nix から切り出した macOS 専用部分【予定】
+modules/home-manager/darwin.nix             common.nix から切り出した macOS 専用部分【済】
 config/niri/config.kdl
 ```
 

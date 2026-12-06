@@ -2,6 +2,7 @@
 {
   imports = [
     ../../modules/home-manager/common.nix
+    ../../modules/home-manager/darwin.nix
     ../../modules/home-manager/programs/claude.nix
     ../../modules/home-manager/programs/herdr.nix
   ];
