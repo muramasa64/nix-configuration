@@ -39,8 +39,8 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 
 ## UC6：設定を更新する
 
-- flake.lock の更新（`nix flake update`）は Mac だけで行う。Mac では `./nix-update.sh` が、更新、switch、パッケージ差分の表示、flake.lock の jj コミットまでを行う。Air では flake.lock を更新せず、jj のコミットもしない（Air の clone は git のまま）。
-- Air では、利用者が work の Mac で push した変更を、`./nix-update.sh` で反映する。スクリプトは、`git pull --ff-only`、`air-nixos` のビルド、今のシステムとのパッケージ差分の表示を行い、カーネルが変わらなければ `switch`、カーネルが変わる（または起動時にしか効かない変更がある）なら `boot` と再起動の案内をする。
+- flake.lock の更新（`nix flake update`）は Mac だけで行う。Mac では `./nix-update.sh` が、更新、switch、パッケージ差分の表示、flake.lock の jj コミットまでを行う。Air では flake.lock を更新せず、jj のコミットもしない。Air の clone は jj（colocate）で扱い、jj は取得と作業コピーの移動にだけ使う。
+- Air では、利用者が work の Mac で push した変更を、`./nix-update.sh` で反映する。スクリプトは、`jj git fetch` と `jj new main@origin`（作業コピーにローカルの変更があれば止めて知らせる）、`air-nixos` のビルド、今のシステムとのパッケージ差分の表示を行い、カーネルが変わらなければ `switch`、カーネルが変わる（または起動時にしか効かない変更がある）なら `boot` と再起動の案内をする。
 - カーネルが変わる場合は、ビルドに数時間かかる旨が表示され、続行の確認が取られる。電源の接続とスリープ防止も促される（UC5）。
 - cache.nixos.org に無い物（xremap など）は Air が自分でビルドする。
 - niri の設定ファイル（KDL）を変えたとき、文法エラーがあれば switch の時点で失敗し、壊れた設定は有効にならない。

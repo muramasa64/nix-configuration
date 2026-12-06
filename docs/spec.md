@@ -111,7 +111,7 @@ nix.linux-builder = {
 
 sshd は flake に入れない。次の 2 通りで反映する。
 
-- カーネルが変わらない更新：work の Mac で変更を push する。Air で `git pull --ff-only` して、`sudo nixos-rebuild switch --flake path:. --no-update-lock-file`（または `boot`）を実行する。cache.nixos.org に無い物は Air が自分でビルドする。
+- カーネルが変わらない更新：work の Mac で変更を push する。Air で `jj git fetch` と `jj new main@origin` で追従して（`./nix-update.sh` がまとめて行う）、`sudo nixos-rebuild switch --flake path:. --no-update-lock-file`（または `boot`）を実行する。cache.nixos.org に無い物は Air が自分でビルドする。
 - カーネルが変わる更新（`nix flake update` など）：Air で直接ビルドする。`sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4` を電源につないで実行し、再起動する。数時間かかる見込みで、メモリが 8 GB なのでスワップを足す。手順と注意は `docs/migrate-existing-nixos.md` の 6.4 節。sshd は使わない。
 
 カーネルが変わるかどうかは、`nix eval --raw path:.#nixosConfigurations.air-nixos.config.boot.kernelPackages.kernel.outPath` と、Air の `readlink /run/current-system/kernel` の store path を比べて分かる。
@@ -121,14 +121,17 @@ sshd は flake に入れない。次の 2 通りで反映する。
 リポジトリ直下の `./nix-update.sh [ターゲット]` が、Mac（Darwin）と Air（Linux）の更新を担う。`uname -s` で分岐する。
 
 - Darwin：従来のとおり。`nix flake update`、`nix-darwin` の switch、`nix store diff-closures` による差分表示、flake.lock の jj コミット（`nvd` によるパッケージの版の一覧付き）。コードは変えない。
-- Linux（Air）：flake.lock は更新せず、jj も使わない。ターゲットは引数、なければホスト名（`uname -n`、`air-nixos`）。
-  1. `git pull --ff-only`。
+- Linux（Air）：flake.lock は更新せず、jj でコミットもしない。ターゲットは引数、なければホスト名（`uname -n`、`air-nixos`）。
+  1. jj で追従する。`.jj` が無ければ初回手順を案内して止める。作業コピー `@` が空で説明なしでなければ（ローカルの変更や説明がある）、止めて知らせる。`jj git fetch` のあと、main@origin にないローカルのコミット（`main@origin..@-`）があれば止めて知らせる。`@-` が main@origin でなければ `jj new main@origin` で移る（空で説明なしの `@` は jj が自動で捨てる）。すでに `@-` が main@origin なら何もしない。
   2. `nix eval` で、新しい構成の `boot.kernelPackages.kernel` の store path を求め、今のシステム（`/run/current-system/kernel`）と比べる。initrd と `kernel-params` が変わるかは、ビルド後に比べる。
   3. カーネルが変わるときは、ビルドに数時間かかる旨、電源接続、スリープ防止、スワップの注意を表示し、続行の確認を取る（`y` で続行）。
   4. `nix build path:.#nixosConfigurations.<target>.config.system.build.toplevel --no-update-lock-file --max-jobs 1 --cores 4`。`nom` があれば進捗表示に使う。なければ `--print-build-logs`。
   5. `nix store diff-closures <今のシステム> <新しいシステム>` で差分を表示する（Darwin と同じ）。
   6. カーネルが変わらず、initrd と `kernel-params` も変わらなければ `sudo nixos-rebuild switch --flake path:.#<target> --no-update-lock-file --max-jobs 1 --cores 4`。それ以外なら `boot` で入れ、再起動を案内する（自動では再起動しない）。
-- テスト用の環境変数：`NIX_UPDATE_OS`（`uname -s` の代わり）、`NIX_UPDATE_CURRENT_SYSTEM`（`/run/current-system` の代わり）、`NIX_UPDATE_DRY_RUN`（設定すると `git pull`、確認の入力、`sudo nixos-rebuild` を実行せず、表示だけにする）。
+- テスト用の環境変数：`NIX_UPDATE_OS`（`uname -s` の代わり）、`NIX_UPDATE_CURRENT_SYSTEM`（`/run/current-system` の代わり）、`NIX_UPDATE_DRY_RUN`（設定すると jj の取得と移動、確認の入力、`sudo nixos-rebuild` を実行せず、表示だけにする）。
+- `NIX_UPDATE_SYNC_ONLY`：設定すると、jj で追従したところで終了する（ビルドと switch をしない。jj の部分だけを試すためのテスト用）。
+- 初回の jj 化（Air、1 回だけ）：`git clone` した `~/.config/nix-configuration` で、`git status` がきれいなことを確かめてから、`jj git init --colocate`、`jj bookmark track main@origin` を実行する。`jj git init --colocate` は、git の履歴と `origin` の追跡ブランチを取り込み、`trunk()` を `main@origin` にする。`main` は最初は `main@origin` を追跡しないので、`jj bookmark track main@origin` が要る（実行すると `main` が `main@origin` まで進む）。jj の user 設定（名前、メール、pager など）は home-manager の `programs.jujutsu` で、`~/.config/jj/config.toml` に入る。jj のバージョンは Mac と Air で同じ（0.47.1）【確認済み】。
+- flake は `path:.` のままでよい。`path:` はディレクトリごと（`.jj` と `.git` を含めて約 20 MB）を store にコピーするが、jj の作業コピーに未追跡のファイルがあっても評価に入る。git 管理の flake（`.`）は、`jj new` で作業コピーを動かしたあと、未追跡のファイルが見えないことがあるので使わない。
 
 ## 8. Air へのインストール（新規）
 

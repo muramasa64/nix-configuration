@@ -107,7 +107,24 @@ git log -1 --format='%H %s'
 ```
 - Air の `configuration.nix` には `git` が入っている【確認済み（0 節）】。
 - 出力のコミットが、work の Mac の `jj log -r main` と一致すること（`jj log -r main --no-graph -T 'commit_id'` の値が `git log` のハッシュと同じ）。
-- 以後の `nix` のコマンドは、work の Mac と同じく `path:.` で行う（`git` 管理の flake と `path:` では store に入るファイルが違い、`drvPath` が一致しなくなることを避ける）。
+- clone のあと、4b 節で jj 化する。以後の `nix` のコマンドは、work の Mac と同じく `path:.` で行う（`git` 管理の flake と `path:` では store に入るファイルが違い、`drvPath` が一致しなくなることを避ける）。
+
+### 手順 4b：clone を jj で扱えるようにする（1 回だけ）
+
+決定（2026-12-07）：Air の clone も jj で扱う（`nix-update.sh` が jj で取得する）。
+```sh
+cd ~/.config/nix-configuration
+git status                       # きれいなこと（未コミットの変更が無いこと）
+jj git init --colocate
+jj bookmark track main@origin
+jj st
+jj log -r '@ | @- | main | main@origin'
+```
+- `jj git init --colocate` は、既存の git の履歴と `origin` の追跡ブランチを取り込み、`.jj` を作る。`trunk()` が `main@origin` に設定され、`main@origin` が local の `main` と関連づけられていないというヒントが出る。
+- `jj bookmark track main@origin` で `main` が `main@origin` を追跡する。実行すると、`main` が `main@origin` まで進む【確認済み（scratch の clone で実行）】。
+- jj の user 設定（名前、メール、pager、editor）は、home-manager の `programs.jujutsu`（`modules/home-manager/programs/jj.nix`）が `~/.config/jj/config.toml` に入れる【確認済み（評価）】。jj は 0.47.1 で、Mac と同じ。
+- 作業コピー `@` は、`main` の上の空の変更になる。Air では変更をコミットしない。
+- `git pull` は使わない。取得は `jj git fetch`、移動は `jj new main@origin`。
 
 ### 手順 5：work から Air へクロージャを送る
 
@@ -299,8 +316,8 @@ sudo mv /etc/nixos /etc/nixos.old
 Wi-Fi の問題などで、Air が旧世代（`/etc/nixos`、25.11、wpa_supplicant）で起動しているときの手順。ネットワークにつないでから、次を実行する。
 ```sh
 cd ~/.config/nix-configuration
-git pull --ff-only
-git log -1
+jj git fetch && jj new main@origin     # jj 化していなければ git pull --ff-only
+jj log -r @- --no-graph -T 'commit_id.short() ++ " " ++ description.first_line()'
 sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4
 sudo reboot
 ```
@@ -311,19 +328,19 @@ sudo reboot
 
 ### 6.0 更新スクリプト（`nix-update.sh`）
 
-Air では、次のコマンドで更新できる。flake.lock は更新しない（Mac で更新して push する）。jj も使わない。
+Air では、次のコマンドで更新できる。flake.lock は更新しない（Mac で更新して push する）。jj でコミットはしない（jj は取得と作業コピーの移動にだけ使う）。初回に 4b 節の jj 化が要る。
 ```sh
 cd ~/.config/nix-configuration
 ./nix-update.sh            # ターゲットはホスト名（air-nixos）。別の構成は引数で
 ```
-スクリプトは、`git pull --ff-only`、新しい構成のカーネルが今と同じかの判定、ビルド、パッケージ差分の表示、そして `switch` か `boot` の実行までを行う。カーネルが変わる場合は、ビルドに数時間かかる旨が表示され、続行の確認を取られる（電源接続、スリープ防止、スワップの注意も表示される）。`boot` で入れたときは、再起動を案内して終わる。以下の 6.1 節から 6.4 節は、スクリプトが中で行っていることの説明である。
+スクリプトは、jj での取得（`jj git fetch` のあと、`@-` が `main@origin` でなければ `jj new main@origin`。作業コピーに変更や説明がある、または `main@origin` にないローカルのコミットがあるときは、何も動かさずに止める）、新しい構成のカーネルが今と同じかの判定、ビルド、パッケージ差分の表示、そして `switch` か `boot` の実行までを行う。カーネルが変わる場合は、ビルドに数時間かかる旨が表示され、続行の確認を取られる（電源接続、スリープ防止、スワップの注意も表示される）。`boot` で入れたときは、再起動を案内して終わる。以下の 6.1 節から 6.4 節は、スクリプトが中で行っていることの説明である。
 
 ### 6.1 カーネルが変わらない更新（設定の変更など）
 
 work の Mac で変更を push する。Air で次を実行する。
 ```sh
 cd ~/.config/nix-configuration
-git pull --ff-only
+jj git fetch && jj new main@origin
 sudo nixos-rebuild switch --flake path:. --no-update-lock-file
 ```
 - カーネル（`/run/current-system/kernel`）が変わらないことを、先に確かめる（6.3 節）。変わらなければ `switch` でよい。起動時にしか効かない変更（ブートローダー、initrd、カーネルのパラメーターなど）を含むときは、`boot` にして再起動する。
@@ -342,7 +359,7 @@ sudo nixos-rebuild switch --flake path:. --no-update-lock-file
   ```sh
   sudo nixos-rebuild switch --flake path:. --no-update-lock-file --max-jobs 1 --cores 4
   ```
-- カーネルは変わらない（6.3 節）。したがって、この更新は 6.1 節の手順（`git pull` と `nixos-rebuild`）でよく、sshd も `nix copy` も要らない。起動時にしか効かない変更（initrd のキーマップ）を含むので、`boot` にして再起動するほうが確実。
+- カーネルは変わらない（6.3 節）。したがって、この更新は 6.1 節の手順（`jj git fetch` と `nixos-rebuild`）でよく、sshd も `nix copy` も要らない。起動時にしか効かない変更（initrd のキーマップ）を含むので、`boot` にして再起動するほうが確実。
 
 ### 6.3 カーネルが変わらないことの確認
 
@@ -361,7 +378,7 @@ readlink /run/current-system/kernel
 
 ```sh
 cd ~/.config/nix-configuration
-git pull --ff-only && git log -1
+jj git fetch && jj new main@origin
 sudo nixos-rebuild boot --flake path:.#air-nixos --no-update-lock-file --max-jobs 1 --cores 4
 sudo reboot
 ```

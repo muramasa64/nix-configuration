@@ -36,8 +36,9 @@
 
 - **FR-11**：Air へのインストール手順（バックアップ、macOS の版の確認、ISO、Asahi インストーラー、パーティション、最小構成の `nixos-install`、flake への移行）と、各段の戻し方を文書にする（設計書の 1 節）。
 - **FR-12**：Air の sshd は flake に入れない。Air の設定は GitHub 経由で取り、Air で `nixos-rebuild` する。
-- **FR-13**：`nix-update.sh` は OS で分岐する。Darwin の動作は変えない。Linux（Air）では、`git pull --ff-only`、`air-nixos` のビルド、今のシステムとのパッケージ差分の表示、カーネルが変わらなければ `nixos-rebuild switch`、変わる（または起動時にしか効かない変更がある）なら `nixos-rebuild boot` と再起動の案内を行う。ターゲットは Linux ではホスト名（既定）か引数で指定する。
-- **FR-14**：Linux では `nix-update.sh` が flake.lock を更新せず、jj のコミットもしない。カーネルが変わる場合は、ビルドに数時間かかる旨と、電源接続、スリープ防止、スワップの注意を表示し、続行の確認を取る。ビルドには `--max-jobs 1 --cores 4` を付ける。
+- **FR-13**：`nix-update.sh` は OS で分岐する。Darwin の動作は変えない。Linux（Air）では、jj による取得（`jj git fetch` と、作業コピーが空で説明なしのときだけ `jj new main@origin`）、`air-nixos` のビルド、今のシステムとのパッケージ差分の表示、カーネルが変わらなければ `nixos-rebuild switch`、変わる（または起動時にしか効かない変更がある）なら `nixos-rebuild boot` と再起動の案内を行う。ターゲットは Linux ではホスト名（既定）か引数で指定する。
+- **FR-14**：Linux では `nix-update.sh` が flake.lock を更新せず、jj のコミットもしない（jj は取得と作業コピーの移動にだけ使う）。作業コピーにローカルの変更や説明があるとき、または main@origin にないローカルのコミットがあるときは、何も動かさずに止めて知らせる。カーネルが変わる場合は、ビルドに数時間かかる旨と、電源接続、スリープ防止、スワップの注意を表示し、続行の確認を取る。ビルドには `--max-jobs 1 --cores 4` を付ける。
+- **FR-15**：Air の `~/.config/nix-configuration` は jj の colocate で扱う。初回に `jj git init --colocate` と `jj bookmark track main@origin` を実行する。jj の user 設定は home-manager の `programs.jujutsu`（`modules/home-manager/programs/jj.nix`）で入る。
 
 ## 非機能要件
 
