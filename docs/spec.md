@@ -116,6 +116,20 @@ sshd は flake に入れない。次の 2 通りで反映する。
 
 カーネルが変わるかどうかは、`nix eval --raw path:.#nixosConfigurations.air-nixos.config.boot.kernelPackages.kernel.outPath` と、Air の `readlink /run/current-system/kernel` の store path を比べて分かる。
 
+### 7.1 `nix-update.sh`
+
+リポジトリ直下の `./nix-update.sh [ターゲット]` が、Mac（Darwin）と Air（Linux）の更新を担う。`uname -s` で分岐する。
+
+- Darwin：従来のとおり。`nix flake update`、`nix-darwin` の switch、`nix store diff-closures` による差分表示、flake.lock の jj コミット（`nvd` によるパッケージの版の一覧付き）。コードは変えない。
+- Linux（Air）：flake.lock は更新せず、jj も使わない。ターゲットは引数、なければホスト名（`uname -n`、`air-nixos`）。
+  1. `git pull --ff-only`。
+  2. `nix eval` で、新しい構成の `boot.kernelPackages.kernel` の store path を求め、今のシステム（`/run/current-system/kernel`）と比べる。initrd と `kernel-params` が変わるかは、ビルド後に比べる。
+  3. カーネルが変わるときは、ビルドに数時間かかる旨、電源接続、スリープ防止、スワップの注意を表示し、続行の確認を取る（`y` で続行）。
+  4. `nix build path:.#nixosConfigurations.<target>.config.system.build.toplevel --no-update-lock-file --max-jobs 1 --cores 4`。`nom` があれば進捗表示に使う。なければ `--print-build-logs`。
+  5. `nix store diff-closures <今のシステム> <新しいシステム>` で差分を表示する（Darwin と同じ）。
+  6. カーネルが変わらず、initrd と `kernel-params` も変わらなければ `sudo nixos-rebuild switch --flake path:.#<target> --no-update-lock-file --max-jobs 1 --cores 4`。それ以外なら `boot` で入れ、再起動を案内する（自動では再起動しない）。
+- テスト用の環境変数：`NIX_UPDATE_OS`（`uname -s` の代わり）、`NIX_UPDATE_CURRENT_SYSTEM`（`/run/current-system` の代わり）、`NIX_UPDATE_DRY_RUN`（設定すると `git pull`、確認の入力、`sudo nixos-rebuild` を実行せず、表示だけにする）。
+
 ## 8. Air へのインストール（新規）
 
 NixOS が入っていない Air には `docs/install-nixos-apple-silicon.md`（14 段）、すでに NixOS が入っている Air には `docs/migrate-existing-nixos.md` を使う。以下は新規に入れる場合の要点：

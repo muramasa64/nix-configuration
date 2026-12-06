@@ -36,6 +36,8 @@
 
 - **FR-11**：Air へのインストール手順（バックアップ、macOS の版の確認、ISO、Asahi インストーラー、パーティション、最小構成の `nixos-install`、flake への移行）と、各段の戻し方を文書にする（設計書の 1 節）。
 - **FR-12**：Air の sshd は flake に入れない。Air の設定は GitHub 経由で取り、Air で `nixos-rebuild` する。
+- **FR-13**：`nix-update.sh` は OS で分岐する。Darwin の動作は変えない。Linux（Air）では、`git pull --ff-only`、`air-nixos` のビルド、今のシステムとのパッケージ差分の表示、カーネルが変わらなければ `nixos-rebuild switch`、変わる（または起動時にしか効かない変更がある）なら `nixos-rebuild boot` と再起動の案内を行う。ターゲットは Linux ではホスト名（既定）か引数で指定する。
+- **FR-14**：Linux では `nix-update.sh` が flake.lock を更新せず、jj のコミットもしない。カーネルが変わる場合は、ビルドに数時間かかる旨と、電源接続、スリープ防止、スワップの注意を表示し、続行の確認を取る。ビルドには `--max-jobs 1 --cores 4` を付ける。
 
 ## 非機能要件
 
@@ -43,6 +45,7 @@
 - **NFR-2**：この作業では `switch`、`nixos-rebuild`、`push` を実行しない。`sudo` を使わない。
 - **NFR-3**：トークンやシークレット（`/etc/nix/access-tokens.conf` など）を読まず、リポジトリに入れない。
 - **NFR-4**：カーネルが変わる更新は、sshd を使わず、Air で直接ビルドする（電源接続、スワップ、スリープ防止が前提）。カーネルが変わらない更新は、Air が GitHub から取って自分でビルドする。
+- **NFR-6**：`nix-update.sh` の Darwin の処理は、Linux 対応の前後で同一である（Darwin の部分のコードを変えない）。シェルスクリプトは shellcheck が通る。
 - **NFR-5**：設定の確かさ（確認済み、推測、未確認）を、設計書と `spec.md` の末尾に区別して残す。
 
 ## 要件とユースケースの対応
