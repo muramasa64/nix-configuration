@@ -1,12 +1,11 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 {
   programs.niri.enable = true;
 
-  # Both sessions stay selectable: niri (new) and Hyprland (kept until niri is verified)
   services.greetd = {
     enable = true;
     settings.default_session = {
-      command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-session --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions";
+      command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd niri-session";
       user = "greeter";
     };
   };

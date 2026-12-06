@@ -29,7 +29,6 @@
     extraGroups = [ "wheel" "video" ];
     packages = with pkgs; [
       tree
-      kitty
       firefox
       jujutsu
     ];
@@ -43,8 +42,6 @@
 
   # Same as darwin: fish is the interactive shell (ghostty runs it), the login shell stays bash
   programs.fish.enable = true;
-
-  programs.hyprland.enable = true;
 
   system.stateVersion = "25.11";
 }
