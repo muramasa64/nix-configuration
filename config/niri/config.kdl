@@ -35,30 +35,26 @@ hotkey-overlay {
 }
 
 spawn-at-startup "fcitx5" "-d"
-spawn-at-startup "waybar"
-spawn-at-startup "mako"
-spawn-at-startup "swaybg" "-c" "#1a1b26"
 
 // Workaround for https://github.com/AsahiLinux/linux/issues/499
 // After boot the panel only has two brightness states (0 and one fixed level) and brightness keys do nothing
 // until the DCP is power cycled (suspend/resume, or a DPMS off/on as done here).
-// sleep 3: let niri finish the first modeset and draw the first frames (waybar, wallpaper) before powering off.
+// sleep 3: let niri finish the first modeset and draw the first frames (noctalia, wallpaper) before powering off.
 // sleep 2: the power-off must last long enough for the DCP to actually power down (2 s worked by hand on this machine).
 // The panel goes black for about 2 seconds right after login. Redo it by hand with Mod+Shift+B.
 spawn-at-startup "sh" "-c" "sleep 3; niri msg action power-off-monitors; sleep 2; niri msg action power-on-monitors"
-spawn-at-startup "swayidle" "-w" "timeout" "600" "swaylock -f -c 1a1b26" "before-sleep" "swaylock -f -c 1a1b26"
 
 // Letter keys are written as XKB keysyms of the active layout (Dvorak on this machine).
 binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     Mod+Return hotkey-overlay-title="Open a terminal: ghostty" { spawn "ghostty"; }
-    Mod+D hotkey-overlay-title="Run an application: fuzzel" { spawn "fuzzel"; }
-    Super+Alt+L hotkey-overlay-title="Lock the screen: swaylock" { spawn "swaylock" "-f" "-c" "1a1b26"; }
+    Mod+D hotkey-overlay-title="Run an application: noctalia launcher" { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Super+Alt+L hotkey-overlay-title="Lock the screen: noctalia" { spawn-sh "noctalia msg session lock"; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05+" "-l" "1.0"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05-"; }
-    XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "noctalia msg volume-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "noctalia msg volume-down"; }
+    XF86AudioMute allow-when-locked=true { spawn-sh "noctalia msg volume-mute"; }
     // The device is pinned and the command goes through sh (the same form that works with `niri msg action spawn`).
     XF86MonBrightnessUp allow-when-locked=true { spawn "sh" "-c" "brightnessctl -q -d apple-panel-bl set 5%+"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "sh" "-c" "brightnessctl -q -d apple-panel-bl set 5%-"; }
@@ -100,4 +96,17 @@ binds {
     // Same DPMS cycle as the startup workaround for https://github.com/AsahiLinux/linux/issues/499.
     // Use it when the brightness keys stop changing the brightness. (B is on the physical n key with Dvorak.)
     Mod+Shift+B hotkey-overlay-title="Power cycle the panel (brightness workaround)" { spawn "sh" "-c" "niri msg action power-off-monitors; sleep 2; niri msg action power-on-monitors"; }
+}
+
+// Floating Noctalia settings window
+window-rule {
+    match app-id="dev.noctalia.Noctalia"
+    open-floating true
+    default-column-width { fixed 1080; }
+    default-window-height { fixed 920; }
+}
+
+debug {
+    // Allows notification actions and window activation from Noctalia
+    honor-xdg-activation-with-invalid-serial
 }

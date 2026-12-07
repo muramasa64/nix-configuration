@@ -12,19 +12,30 @@ in
 {
   xdg.configFile."niri/config.kdl".source = niriConfig;
 
-  # started from spawn-at-startup in config.kdl
-  programs.waybar = {
+  # replaces waybar, mako, fuzzel, swaylock, swayidle and swaybg; the package and recommended services come from modules/nixos/desktop-niri.nix
+  programs.noctalia = {
     enable = true;
-    settings.mainBar = {
-      layer = "top";
-      position = "top";
-      modules-left = [ "niri/workspaces" "niri/window" ];
-      modules-right = [ "pulseaudio" "network" "battery" "clock" ];
-      clock.format = "{:%m/%d %H:%M}";
-      battery.format = "BAT {capacity}%";
-      network.format-wifi = "{essid}";
-      network.format-disconnected = "offline";
-      pulseaudio.format = "{volume}%";
+    systemd.enable = true;
+    settings = {
+      theme = {
+        mode = "dark";
+        source = "builtin";
+        builtin = "Tokyo-Night";
+      };
+      # same flat color as the former swaybg
+      wallpaper.fill_color = "#1a1b26";
+      bar.main = {
+        start = [ "launcher" "workspaces" "active_window" ];
+        center = [ ];
+        end = [ "tray" "notifications" "network" "volume" "battery" "clock" "control-center" ];
+      };
+      widget.clock.format = "{:%m/%d %H:%M}";
+      # same 10 minutes as the former swayidle; lock before suspend is on by default
+      idle.behavior.lock = {
+        timeout = 600;
+        action = "lock";
+        enabled = true;
+      };
     };
   };
 }

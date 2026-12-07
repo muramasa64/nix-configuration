@@ -2,6 +2,11 @@
 {
   programs.niri.enable = true;
 
+  programs.noctalia = {
+    enable = true;
+    recommendedServices.enable = true;
+  };
+
   services.greetd = {
     enable = true;
     settings.default_session = {
@@ -12,11 +17,6 @@
 
   environment.systemPackages = with pkgs; [
     xwayland-satellite
-    fuzzel
-    mako
-    swaylock
-    swayidle
-    swaybg
     brightnessctl
     wl-clipboard
   ];
