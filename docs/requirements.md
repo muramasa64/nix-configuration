@@ -23,8 +23,9 @@
 ### デスクトップ
 
 - **FR-5**：niri は nixpkgs の `programs.niri` で入れる。ログインは greetd と tuigreet で、`niri-session` を起動する。
-- **FR-6**：ターミナルは ghostty（aarch64 で動かなければ foot）、バーは waybar とする。ghostty の `font-size` は、Mac の 3 ホスト（`test`、`work`、`home`）では共通設定の 14 のまま、`air-nixos` だけ 12 にする（共通設定は変えず、`air-nixos` の home-manager で上書きする）。
+- **FR-6**：ターミナルは ghostty（aarch64 で動かなければ foot）、バーは Noctalia とする（FR-16）。ghostty の `font-size` は、Mac の 3 ホスト（`test`、`work`、`home`）では共通設定の 14 のまま、`air-nixos` だけ 12 にする（共通設定は変えず、`air-nixos` の home-manager で上書きする）。
 - **FR-7**：niri の設定ファイル（KDL）は store に入れ、switch のときに `niri validate` で検証する。
+- **FR-16**：バー、ランチャー、通知、スクリーンロック、壁紙、アイドル時のロックは、シェルの Noctalia に任せる。waybar、mako、fuzzel、swaylock、swayidle、swaybg は入れない。Noctalia は nixpkgs の `programs.noctalia`（NixOS）で入れ、設定は home-manager の `programs.noctalia` で TOML として store に入れる。起動は home-manager の systemd ユーザーサービスで行う。色は Tokyo-Night に揃える。バーにはワークスペース、音量、Wi-Fi、バッテリー、時計を少なくとも出す。ランチャーとロックは、niri のキー割り当てから `noctalia msg` で呼ぶ。輝度のキーと、画面の電源を入れ直す回避策（Asahi の DCP）は、Noctalia に移さず今のまま残す。
 
 ### キーボードと入力
 
@@ -53,7 +54,7 @@
 
 | 要件 | ユースケース |
 |---|---|
-| FR-1、FR-5、FR-6、FR-7 | UC1、UC2、UC6 |
+| FR-1、FR-5、FR-6、FR-7、FR-16 | UC1、UC2、UC6、UC7 |
 | FR-2、FR-4、NFR-4 | UC5、UC6 |
 | FR-3、NFR-1 | UC8 |
 | FR-8、FR-9 | UC3 |

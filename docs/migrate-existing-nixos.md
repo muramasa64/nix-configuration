@@ -293,7 +293,7 @@ sudo mv /etc/nixos /etc/nixos.old
 - niri とキーボードの追加（6.2 節）のあとで確かめること：
   - ログイン画面（tuigreet）から niri に入れること。
   - niri が起動すること。黒画面なら `config/niri/config.kdl` の `debug { render-drm-device "/dev/dri/renderD128" }`（番号は `ls -l /dev/dri/`）を試す。
-  - waybar、mako、swaybg、ghostty（`Mod+Return`）、fuzzel（`Mod+D`）が動くこと。ghostty が動かなければ foot に替える。
+  - Noctalia（バー、通知、壁紙）、ghostty（`Mod+Return`）、Noctalia のランチャー（`Mod+D`）が動くこと。ghostty が動かなければ foot に替える。
   - xremap：`systemctl --user status xremap` と `journalctl --user -u xremap`、`systemctl --user show-environment | rg NIRI_SOCKET`。左 Option + j k l i u o、Ctrl + H（Backspace）、スペース兼 Shift、`¥` と `_`、Emacs 風 Ctrl が効くこと。端末で素の Ctrl キーが届くこと（`xremap --list-windows` で app_id を確かめる）。
   - Dvorak が、ログイン画面、TTY（`console.useXkbConfig`）、niri のすべてで効いていること。`Hangul` と `Hangul_Hanja` のキーシム名は `wev` で確かめる。
   - fcitx5 と Mozc で、GTK、Qt、Electron、Chromium の各アプリに入力できること。かなで有効、英数で無効になること。

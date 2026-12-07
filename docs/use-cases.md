@@ -19,7 +19,11 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 ## UC2：niri でログインしてデスクトップを使う
 
 - Air を起動すると greetd と tuigreet のログイン画面が出る。利用者がログインすると niri のセッション（`niri-session`）が始まる。
-- ターミナル（ghostty）、ランチャー（fuzzel）、バー（waybar）、通知（mako）、スクリーンロック、壁紙が使える。
+- ターミナル（ghostty）が使える。
+- バー、ランチャー、コントロールセンター、通知、スクリーンロック、壁紙は、シェルの Noctalia が1つで受け持つ。
+- バーにはワークスペース、ウィンドウ名、トレイ、通知、Wi-Fi、音量、バッテリー、時計が出る。
+- `Mod+D` でランチャー、`Super+Alt+L` でロックを開く。ログインから 10 分操作しないと、自動でロックされる。
+- 画面を閉じてスリープするときは、スリープの前にロックされる。
 - X11 のアプリは xwayland-satellite を通して動く。
 
 ## UC3：Karabiner と同じ Dvorak の操作を Linux でも使う
@@ -48,6 +52,7 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 ## UC7：失敗したときに戻す
 
 - 起動できなくなったとき、利用者は systemd-boot のメニューで前の世代を選ぶ。
+- Noctalia が Air で動かなかったとき、利用者は jj で Noctalia の変更を打ち消して `switch` し直すか、前の世代を選んで、waybar の構成に戻す（`spec.md` の 5 節）。
 - NixOS をまるごと消したいとき、利用者は macOS から `diskutil` で ESP、ルート、stub を消し、macOS の領域を元の大きさに戻す。
 - 最悪の場合は、他の Mac から DFU と `idevicerestore` で復旧する（全データが消える可能性がある。事前にバックアップを取る）。
 
