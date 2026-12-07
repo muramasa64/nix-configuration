@@ -3,6 +3,8 @@
 - Respond in Japanese.
 - The language for code comments and commit messages should follow the existing conventions of each repository.
 - When writing documentation in Japanese, use the `/japanese-tech-writing` skill.
+- Write customer-facing documents and technical documents in the style of the "顧客向けの文書・技術文書" entry of the nihongo `personal-profile.md` writing notes.
+  Use `/japanese-tech-writing` for the document structure (headings, one sentence per line, etc.) and the writing notes for phrasing and sentence endings.
 
 # Environment
 
