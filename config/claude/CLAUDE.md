@@ -51,6 +51,9 @@
 - Always create a design document first before implementing code.
 - For research (investigating, catching up on a field, finding original sources), use the `/imozuru:imozuru` skill by default.
   A plain search is fine only for confirming a single fact (a year, existence, one spec).
+- When producing Japanese prose (documents, slides, email or Slack drafts, READMEs, and chat replies), write it with the `/nihongo` or `/japanese-tech-writing` skill as usual,
+  then polish it with the `/yomiyasu:yomiyasu` skill by default before presenting it.
+  Code, config, and commit messages are exempt.
 
 # Development Rules
 
