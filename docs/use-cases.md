@@ -60,3 +60,10 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 
 - `test`、`work`、`home` の 3 ホストの `darwin-rebuild build` の結果は、NixOS 対応の追加の前後で変わらない。
 - home-manager の設定は macOS と NixOS で共有し、macOS 専用の部分（Homebrew のパス、Karabiner、`mas`、Netskope の証明書）だけを分ける。
+
+## UC9：Mac の VM で niri と Noctalia を試す
+
+- 利用者は work の Mac の UTM（v5、QEMU バックエンド）に aarch64 の NixOS の VM を作り、`air-nixos-vm` を switch する。
+- VM には `air-nixos` と同じ niri、Noctalia、キーボード、日本語入力が入る。Air の実機に入れる前に、バー、通知、ランチャー、ロック画面の見た目と動きを Mac の中で確かめられる。
+- VM に Asahi 専用の設定（輝度キー、画面の電源の入れ直し）は入らない。Asahi の実機でしか確かめられないこと（輝度、サスペンド、Wi-Fi）は、この VM では確かめない。
+- 描画が GPU を使えているかを、利用者が `glxinfo -B` で確かめる。

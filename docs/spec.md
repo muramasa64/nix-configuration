@@ -12,6 +12,7 @@
 | `work` | MacBook Pro M5 | macOS | `isobe` | 既存 |
 | `home` | MacBook Pro M1 | macOS | `kazuhiko` | 既存 |
 | `air-nixos` | `test` と同じ Air | NixOS（aarch64-linux） | `kazuhiko` | 骨組み【済】。`hardware-configuration.nix` と最小の `default.nix`（既存の configuration.nix 相当）は【済】 |
+| `air-nixos-vm` | `work` の UTM の VM | NixOS（aarch64-linux） | `kazuhiko` | 【予定】。10 節 |
 
 ```
 hosts/air-nixos/default.nix                 NixOS のシステム設定
@@ -20,6 +21,8 @@ hosts/air-nixos/hardware-configuration.nix  インストール時に生成した
 modules/nixos/common.nix                    darwin/common.nix の共通部分に相当
 modules/nixos/home-manager.nix              darwin/home-manager.nix の NixOS 版
 modules/nixos/desktop-niri.nix              niri、greetd、周辺パッケージ
+modules/nixos/desktop-host.nix               air-nixos と air-nixos-vm に共通の部分【予定】
+hosts/air-nixos-vm/                         UTM の VM 用ホスト【予定】
 modules/nixos/keyboard.nix                  XKB（TTY 用）、uinput、xremap
 modules/nixos/input-method.nix              fcitx5 と Mozc
 modules/home-manager/niri.nix               KDL の検証と配置
@@ -157,3 +160,64 @@ NixOS が入っていない Air には `docs/install-nixos-apple-silicon.md`（1
 - darwin：`darwin-rebuild build --flake .#test`、`#work`、`#home` を、変更の前後で実行して比較する（`nix store diff-closures`）。switch はしない。
 - NixOS：`nix flake check` で評価できる範囲を確かめる。`hardware-configuration.nix` が無い間は、`air-nixos` のビルドは通らなくてよい。
 - 実機で確かめる項目は設計書の 5 節とキーボード設計書の 6 節に書いた。
+
+## 10. air-nixos-vm（UTM の VM）
+
+`air-nixos` と同じ niri と Noctalia を、Mac の UTM の VM で試すためのホスト（FR-17 から FR-20）。見た目と操作の確認に使うもので、Asahi の実機の代わりにはならない。
+
+### 10.1 前提
+
+- この Mac は macOS 27.2.1、UTM は nixpkgs の 5.0.8（v5 系）で、`hosts/work/home.nix` の `home.packages` から入っている【確認済み（`sw_vers` と `/etc/profiles/per-user/isobe/bin/utm` の指す先）】。公式の配布物を入れ直す必要はない。
+- v5 の QEMU バックエンドは Linux のゲストに OpenGL 4.1（Apple Core OpenGL バックエンド）と Vulkan 1.3（Venus）を渡せる【確認済み（UTM v5.0.0 のリリースノート）】。
+- Linux のデスクトップを Vulkan で描画する経路は動かないと、v5.0.4 のリリースノートに書いてある。ゲストは OpenGL（VirGL）で描画する【確認済み】。このため UTM の Renderer Backend は Apple Core OpenGL にする。
+- 仮想の GPU（`virtio-gpu-gl-pci`）が無いと niri が起動しないという報告がある【確認済み（niri の Discussion 2570）。この環境では未検証】。VM の設定で「Enable hardware OpenGL acceleration」を有効にする。
+- Noctalia は OpenGL ES で直接描画する【確認済み（README）】。VirGL の上で動くかは【未確認】。
+- v5.0.0 では macOS 26 で VM が起動しない不具合があり、回避策は Vulkan を無効にすることだった【確認済み】。macOS 27.2.1 と 5.0.8 の組み合わせでの動作は【未確認】。
+
+### 10.2 flake
+
+- `mkNixosSystem` に引数 `asahi ? true` を足す。`inputs.nixos-apple-silicon.nixosModules.default` は `asahi` が真のときだけ modules に入れる（`lib.optional asahi`）。`air-nixos` の modules の並びは変わらない。
+- `nixosConfigurations."air-nixos-vm" = mkNixosSystem { hostname = "air-nixos-vm"; username = "kazuhiko"; asahi = false; };`
+
+### 10.3 ファイル
+
+```
+hosts/air-nixos-vm/default.nix                 VM 固有の設定（ブートローダー、ゲストのサービス、診断ツール）
+hosts/air-nixos-vm/hardware-configuration.nix  VM のディスク（ラベル決め打ち）。手で書いた固定の物
+hosts/air-nixos-vm/home.nix                    hosts/air-nixos/home.nix を import するだけ
+modules/nixos/desktop-host.nix                 air-nixos の default.nix から切り出した、2 ホスト共通の部分
+```
+
+- `modules/nixos/desktop-host.nix` に移すのは、`desktop-niri.nix`、`keyboard.nix`、`input-method.nix` の import、`nix.settings.experimental-features`、ロケール、NetworkManager、ユーザー（`wheel` と `video`、パッケージ）、`environment.systemPackages`、`programs.fish.enable`、`system.stateVersion`。`hardware.asahi.enable`、`hardware-configuration.nix`、ブートローダーは各ホストの `default.nix` に残す。
+- 切り出しの前後で `air-nixos` の `drvPath` が同じことを、`nix eval` で確かめる。
+
+### 10.4 niri の設定
+
+- `modules/home-manager/niri.nix` は、`osConfig.hardware.asahi.enable or false` が偽のとき、`config/niri/config.kdl` から Asahi 専用の部分を除いた物を、検証してから配置する。除くのは、DCP の回避策（`spawn-at-startup` の `sleep 3` の行とその説明）、`apple-panel-bl` の輝度キー 2 つ、`Mod+Shift+B` の割り当てとその説明。
+- 除く処理は `sed` の範囲指定で行い、除いたあとに `apple-panel-bl` が残っていればビルドを失敗させる。`config.kdl` 自体は変えない。理由：`air-nixos` の `niri-config.kdl` の入力を変えないため（`drvPath` が変わる）。
+- Noctalia の設定（`programs.noctalia`）は `air-nixos` と同じ。バッテリーが無い VM でも、`battery` のウィジェットはそのまま置く（表示は Noctalia に任せる）。
+
+### 10.5 ディスクとブート
+
+- ディスクは 1 つで、UEFI の GPT に 2 つの区画を作る。ESP は 512 MiB の FAT32 でラベル `ESP`（`/boot`）、ルートは残り全部の ext4 でラベル `nixos`（`/`）。スワップは区画にせず、`zramSwap.enable = true;` にする。
+- `hardware-configuration.nix` は手で書く。`fileSystems."/"` と `fileSystems."/boot"` は `/dev/disk/by-label/...` で指定する。VM の中で `nixos-generate-config` を実行しない。理由：ディスクの構成が固定で、ラベルだけで決まるため。生成した UUID を残すと、作り直した VM で使えなくなる。
+- `imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];` で virtio の initrd モジュールを入れる。`boot.initrd.availableKernelModules` に `nvme`、`xhci_pci`、`usbhid` を足す。
+- ブートローダーは `boot.loader.systemd-boot.enable = true;` と `boot.loader.efi.canTouchEfiVariables = true;`。
+- ゲストのサービスは `services.qemuGuest.enable` と `services.spice-vdagentd.enable`（クリップボードと画面サイズ）。診断ツールとして `mesa-demos`（`glxinfo`）と `vulkan-tools`（`vulkaninfo`）を `environment.systemPackages` に入れる。
+- ユーザー `kazuhiko` のパスワードはリポジトリに入れない。インストール後に `nixos-enter` の中で `passwd` を実行して決める。
+
+### 10.6 インストールの流れ
+
+1. UTM で aarch64 の Linux の VM を作り、NixOS 26.05 の minimal ISO で起動する。
+2. ディスクを `parted` で分け、`mkfs` でラベルを付け、`/mnt` と `/mnt/boot` に mount する。
+3. `nixos-install --flake github:muramasa64/nix-configuration#air-nixos-vm --root /mnt --no-root-passwd`（コミットが push 済みのとき）。
+4. `nixos-enter --root /mnt -c 'passwd kazuhiko'`、再起動して ISO を外す。
+5. 以降の更新は VM の中で `./nix-update.sh`（Linux の動作は FR-13 のとおり）。
+
+詳しい手順と、GPU 描画の確かめ方は `~/.claude/plans/niri-vm.md` に書く。
+
+### 10.7 検証
+
+- `air-nixos` の `drvPath` が変更の前後で同じ（`x0xhnmb97xm5k0dc9irm1c9jbl3rr32q`）。
+- `air-nixos-vm` を `nix build --no-link`（linux-builder 経由）で通す。
+- darwin の 3 ホストと `air-nixos` の評価が通る。

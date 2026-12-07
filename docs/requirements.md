@@ -26,6 +26,10 @@
 - **FR-6**：ターミナルは ghostty（aarch64 で動かなければ foot）、バーは Noctalia とする（FR-16）。ghostty の `font-size` は、Mac の 3 ホスト（`test`、`work`、`home`）では共通設定の 14 のまま、`air-nixos` だけ 12 にする（共通設定は変えず、`air-nixos` の home-manager で上書きする）。
 - **FR-7**：niri の設定ファイル（KDL）は store に入れ、switch のときに `niri validate` で検証する。
 - **FR-16**：バー、ランチャー、通知、スクリーンロック、壁紙、アイドル時のロックは、シェルの Noctalia に任せる。waybar、mako、fuzzel、swaylock、swayidle、swaybg は入れない。Noctalia は nixpkgs の `programs.noctalia`（NixOS）で入れ、設定は home-manager の `programs.noctalia` で TOML として store に入れる。起動は home-manager の systemd ユーザーサービスで行う。色は Tokyo-Night に揃える。バーにはワークスペース、音量、Wi-Fi、バッテリー、時計を少なくとも出す。ランチャーとロックは、niri のキー割り当てから `noctalia msg` で呼ぶ。輝度のキーと、画面の電源を入れ直す回避策（Asahi の DCP）は、Noctalia に移さず今のまま残す。
+- **FR-17**：flake に `nixosConfigurations.air-nixos-vm`（`aarch64-linux`）を足す。UTM v5 の QEMU バックエンドの VM で、`air-nixos` と同じ niri と Noctalia を試すためのホストである。
+- **FR-18**：`air-nixos-vm` は、Asahi 専用の部分（`hardware.asahi`、nixos-apple-silicon のモジュール、DCP の回避策、`apple-panel-bl` の輝度キー）を入れず、ほかは `air-nixos` と同じモジュールを使う。共通部分を切り出しても、`air-nixos` の `drvPath` は変わらない。
+- **FR-19**：`air-nixos-vm` のディスクは UEFI の GPT に ESP（ラベル `ESP`）とルート（ラベル `nixos`）の 2 つとし、ラベルで決め打ちする。`hardware-configuration.nix` はリポジトリに固定で入れ、VM の中で生成しない。ブートローダーは systemd-boot、ゲストの設定は qemu-guest のプロファイルを使う。
+- **FR-20**：UTM の入れ方、VM の作り方、NixOS のインストールから switch まで、Noctalia と GPU 描画の確かめ方を、手順書（`~/.claude/plans/niri-vm.md`）にまとめる。
 
 ### キーボードと入力
 
@@ -55,6 +59,7 @@
 | 要件 | ユースケース |
 |---|---|
 | FR-1、FR-5、FR-6、FR-7、FR-16 | UC1、UC2、UC6、UC7 |
+| FR-17、FR-18、FR-19、FR-20 | UC9 |
 | FR-2、FR-4、NFR-4 | UC5、UC6 |
 | FR-3、NFR-1 | UC8 |
 | FR-8、FR-9 | UC3 |
