@@ -78,7 +78,8 @@
     "eli5@claude-community": true,
     "oi-owarasero@oi-owarasero": true,
     "timeline@claude-timeline": true,
-    "lua-lsp@claude-plugins-official": true
+    "lua-lsp@claude-plugins-official": true,
+    "yomiyasu@yomiyasu": true
   },
   "extraKnownMarketplaces": {
     "adhd-report": {
@@ -109,6 +110,12 @@
       "source": {
         "source": "github",
         "repo": "skanehira/claude-timeline"
+      }
+    },
+    "yomiyasu": {
+      "source": {
+        "source": "github",
+        "repo": "nanaism/yomiyasu"
       }
     }
   },
