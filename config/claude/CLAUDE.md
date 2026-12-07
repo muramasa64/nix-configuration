@@ -49,6 +49,8 @@
 - Do not proceed without certainty; confirm any ambiguities or destructive operations in advance.
 - Do not write obvious comments. Follow the existing code style, naming, and conventions.
 - Always create a design document first before implementing code.
+- For research (investigating, catching up on a field, finding original sources), use the `/imozuru:imozuru` skill by default.
+  A plain search is fine only for confirming a single fact (a year, existence, one spec).
 
 # Development Rules
 
