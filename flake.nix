@@ -70,7 +70,8 @@
             ];
           };
 
-        mkNixosSystem = { hostname, username, system ? "aarch64-linux" }:
+        # asahi = false is for hosts that are not Apple Silicon hardware (the UTM VM)
+        mkNixosSystem = { hostname, username, system ? "aarch64-linux", asahi ? true }:
           inputs.nixpkgs.lib.nixosSystem {
             specialArgs = {
               inherit inputs hostname username;
@@ -81,7 +82,9 @@
               ./hosts/${hostname}/default.nix
               ./modules/nixos/home-manager.nix
               inputs.home-manager.nixosModules.home-manager
-              inputs.nixos-apple-silicon.nixosModules.default
+            ]
+            ++ inputs.nixpkgs.lib.optional asahi inputs.nixos-apple-silicon.nixosModules.default
+            ++ [
               inputs.nix-index-database.nixosModules.nix-index
             ];
           };
@@ -110,6 +113,13 @@
           "air-nixos" = mkNixosSystem {
             hostname = "air-nixos";
             username = "kazuhiko";
+          };
+
+          # UTM VM on a Mac: the same niri and Noctalia as air-nixos, without the Asahi parts
+          "air-nixos-vm" = mkNixosSystem {
+            hostname = "air-nixos-vm";
+            username = "kazuhiko";
+            asahi = false;
           };
         };
       };
