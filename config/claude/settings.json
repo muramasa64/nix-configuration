@@ -79,7 +79,8 @@
     "oi-owarasero@oi-owarasero": true,
     "timeline@claude-timeline": true,
     "lua-lsp@claude-plugins-official": true,
-    "yomiyasu@yomiyasu": true
+    "yomiyasu@yomiyasu": true,
+    "imozuru@imozuru": true
   },
   "extraKnownMarketplaces": {
     "adhd-report": {
@@ -116,6 +117,12 @@
       "source": {
         "source": "github",
         "repo": "nanaism/yomiyasu"
+      }
+    },
+    "imozuru": {
+      "source": {
+        "source": "github",
+        "repo": "MaryCache/imozuru"
       }
     }
   },
