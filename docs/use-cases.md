@@ -67,3 +67,4 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 - VM には `air-nixos` と同じ niri、Noctalia、キーボード、日本語入力が入る。Air の実機に入れる前に、バー、通知、ランチャー、ロック画面の見た目と動きを Mac の中で確かめられる。
 - VM に Asahi 専用の設定（輝度キー、画面の電源の入れ直し）は入らない。Asahi の実機でしか確かめられないこと（輝度、サスペンド、Wi-Fi）は、この VM では確かめない。
 - 描画が GPU を使えているかを、利用者が `glxinfo -B` で確かめる。
+- VM の Ghostty は VM の OpenGL が 4.1 までなので、ソフトウェア描画で動く。

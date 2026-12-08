@@ -221,3 +221,14 @@ modules/nixos/desktop-host.nix                 air-nixos の default.nix から�
 - `air-nixos` の `drvPath` が変更の前後で同じ（`x0xhnmb97xm5k0dc9irm1c9jbl3rr32q`）。
 - `air-nixos-vm` を `nix build --no-link`（linux-builder 経由）で通す。
 - darwin の 3 ホストと `air-nixos` の評価が通る。
+- VM で Ghostty が起動する（10.8 節）。
+
+### 10.8 Ghostty の描画
+
+- Ghostty は OpenGL 4.3 以上を求める（ソースの `src/renderer/OpenGL.zig` の `MIN_VERSION_MAJOR = 4`、`MIN_VERSION_MINOR = 3`）【確認済み】。
+- UTM の VM では Mesa 26.3.1 の VirGL が OpenGL 4.1（`Max core profile version: 4.1`、`OpenGL renderer string: virgl (Apple M5 Pro)`）までしか出さない【確認済み（利用者の VM での実測）】。このため、Ghostty は GPU 描画では起動しない。journal にも Ghostty のエラーは出ない。
+- 環境変数 `LIBGL_ALWAYS_SOFTWARE=1`（Mesa の llvmpipe）を付けると、Ghostty は起動する【確認済み（利用者の VM での実測）】。
+- Ghostty のプロセスは 1 つで全ウィンドウを受け持つ（`--gtk-single-instance=true`）。最初のプロセスが GPU 描画で起動に失敗すると、`Mod+Return` で何も開かない。最初のプロセスをどこから起動しても（niri のキー割り当て、Noctalia のランチャー、D-Bus 起動）ソフトウェア描画になる必要がある。
+- 対処：`hosts/air-nixos-vm/home.nix` だけで、`programs.ghostty.package` を、`LIBGL_ALWAYS_SOFTWARE=1` を付けて起動するラッパーに替える。ラッパーは `symlinkJoin` で元のパッケージを包み、`bin/ghostty` を `makeWrapper` の物に置き換える。D-Bus のサービスファイルと systemd のユーザーユニットは、実行ファイルのパスを元のパッケージの `bin/ghostty` で持っているので、ラッパーの `bin/ghostty` に書き換える。これで、PATH、デスクトップエントリ、D-Bus 起動のどれから起動してもラッパーが使われる。`air-nixos` の Ghostty は変えない。
+- Noctalia など、ほかのアプリの描画はソフトウェアにしない（`LIBGL_ALWAYS_SOFTWARE` はセッション全体には設定しない）。
+- D-Bus のサービスの二重登録：パッケージの `share/dbus-1/services/com.mitchellh.ghostty.service` と、home-manager の `programs.ghostty.systemd.enable`（既定で有効）が作る `~/.local/share/dbus-1/services/` のファイルが、同じ名前（`com.mitchellh.ghostty`）を持つ。journal に `Ignoring duplicate name com.mitchellh.ghostty in service file` と出る【確認済み】。`air-nixos` にも当てはまる。`air-nixos-vm` では `programs.ghostty.systemd.enable = false;` にして、パッケージ側のサービスファイルだけを使う。`air-nixos` は `drvPath` を変えないため、今回は直さない（直す場合は `hosts/air-nixos/home.nix` に同じ 1 行を足し、`drvPath` が変わる）。

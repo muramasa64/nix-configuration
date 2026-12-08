@@ -30,6 +30,7 @@
 - **FR-18**：`air-nixos-vm` は、Asahi 専用の部分（`hardware.asahi`、nixos-apple-silicon のモジュール、DCP の回避策、`apple-panel-bl` の輝度キー）を入れず、ほかは `air-nixos` と同じモジュールを使う。共通部分を切り出しても、`air-nixos` の `drvPath` は変わらない。
 - **FR-19**：`air-nixos-vm` のディスクは UEFI の GPT に ESP（ラベル `ESP`）とルート（ラベル `nixos`）の 2 つとし、ラベルで決め打ちする。`hardware-configuration.nix` はリポジトリに固定で入れ、VM の中で生成しない。ブートローダーは systemd-boot、ゲストの設定は qemu-guest のプロファイルを使う。
 - **FR-20**：UTM の入れ方、VM の作り方、NixOS のインストールから switch まで、Noctalia と GPU 描画の確かめ方を、手順書（`~/.claude/plans/niri-vm.md`）にまとめる。
+- **FR-21**：`air-nixos-vm` の Ghostty は、OpenGL 4.3 が出ない VM の描画（VirGL は 4.1）に合わせて、ソフトウェア描画（`LIBGL_ALWAYS_SOFTWARE=1`）で起動する。niri のキー割り当て、Noctalia のランチャー、D-Bus 起動のどれから起動しても同じにし、`air-nixos` の `drvPath` は変えない。
 
 ### キーボードと入力
 
@@ -59,7 +60,7 @@
 | 要件 | ユースケース |
 |---|---|
 | FR-1、FR-5、FR-6、FR-7、FR-16 | UC1、UC2、UC6、UC7 |
-| FR-17、FR-18、FR-19、FR-20 | UC9 |
+| FR-17、FR-18、FR-19、FR-20、FR-21 | UC9 |
 | FR-2、FR-4、NFR-4 | UC5、UC6 |
 | FR-3、NFR-1 | UC8 |
 | FR-8、FR-9 | UC3 |
