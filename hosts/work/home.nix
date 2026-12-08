@@ -15,8 +15,9 @@
     claude-code
     duckdb
     gh
-    lemminx
-    utm
     inputs.asana-omnifocus-sync.packages.${pkgs.stdenv.hostPlatform.system}.default
+    lemminx
+    python3
+    utm
   ];
 }
