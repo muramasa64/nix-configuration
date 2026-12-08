@@ -68,3 +68,4 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 - VM に Asahi 専用の設定（輝度キー、画面の電源の入れ直し）は入らない。Asahi の実機でしか確かめられないこと（輝度、サスペンド、Wi-Fi）は、この VM では確かめない。
 - 描画が GPU を使えているかを、利用者が `glxinfo -B` で確かめる。
 - VM の Ghostty は VM の OpenGL が 4.1 までなので、ソフトウェア描画で動く。
+- UTM が最前面のときは、Mac の Karabiner が Dvorak などの変換をしない。VM の中の `keyboard.nix` だけが変換するので、キーが二重に変換されない。

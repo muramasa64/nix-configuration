@@ -233,3 +233,12 @@ modules/nixos/desktop-host.nix                 air-nixos の default.nix から�
 - 対処：`hosts/air-nixos-vm/home.nix` だけで、`programs.ghostty.package` を、`LIBGL_ALWAYS_SOFTWARE=1` を付けて起動するラッパーに替える。ラッパーは `symlinkJoin` で元のパッケージを包み、`bin/ghostty` を `makeWrapper` の物に置き換える。D-Bus のサービスファイルと systemd のユーザーユニットは、実行ファイルのパスを元のパッケージの `bin/ghostty` で持っているので、ラッパーの `bin/ghostty` に書き換える。これで、PATH、デスクトップエントリ、D-Bus 起動のどれから起動してもラッパーが使われる。`air-nixos` の Ghostty は変えない。
 - Noctalia など、ほかのアプリの描画はソフトウェアにしない（`LIBGL_ALWAYS_SOFTWARE` はセッション全体には設定しない）。
 - D-Bus のサービスの二重登録：パッケージの `share/dbus-1/services/com.mitchellh.ghostty.service` と、home-manager の `programs.ghostty.systemd.enable`（既定で有効）が作る `~/.local/share/dbus-1/services/` のファイルが、同じ名前（`com.mitchellh.ghostty`）を持つ。journal に `Ignoring duplicate name com.mitchellh.ghostty in service file` と出る【確認済み】。`air-nixos` と `air-nixos-vm` のどちらにも当てはまるので、`hosts/air-nixos/home.nix` で `programs.ghostty.systemd.enable = false;` にし、パッケージ側のサービスファイルだけを使う（`air-nixos-vm` は `hosts/air-nixos/home.nix` を import するので同じ）。
+
+### 10.9 Karabiner との二重変換
+
+- Mac の Karabiner-Elements は Dvorak への変換などを行う。UTM の VM に届くキーは Karabiner の変換後なので、VM の中の `keyboard.nix`（XKB の Dvorak と xremap）が同じ変換をもう一度かけ、入力がおかしくなる【確認済み（利用者の VM での実測）】。
+- 対処：`config/karabiner/karabiner.json` の、`keyboard.nix` がまねているルールに、最前面のアプリが UTM のときは効かせない条件を追加する。条件は `{"type": "frontmost_application_unless", "bundle_identifiers": ["^com\\.utmapp\\.UTM$"]}` で、UTM の bundle identifier `com.utmapp.UTM` は `UTM.app` の `Info.plist` の `CFBundleIdentifier` で確かめた【確認済み】。VM の中では `keyboard.nix` がそのまま働く。
+- 条件を足すルール（profile `Default`）：`Ctrl+H to Delete`（物理の j、`keyboard.nix` の `C-j`）、`バッククオートとチルダを割り当てる。`（`¥` と `_`）、`Change Option + J/K/L/I to Arrow Keys`、`Remap keys to use Dvorak keyboard layout`、スペースキーを Shift にする 2 つのルール（`Change spacebar to left_shift ...`）、もう 1 つの `Ctrl+H to Delete`（物理の h。`keyboard.nix` の Emacs 風 Ctrl の `C-h` と衝突するため）。
+- profile `Naginata` にも対応するルール（`Ctrl+H to Delete`、`バッククオートとチルダを割り当てる。`、`Change Option + J/K/L/I to Arrow Keys`、`Remap keys to use Dvorak keyboard layout`、`Change spacebar to left_shift ...`）に同じ条件を追加する。
+- 足さないルール：CapsLock の 2 つ、Microsoft Office 用の 2 つ（もともとアプリを限る）、`Ctrl+M to return`、`Ommit-Nicola-QMK ...`（外付けの専用キーボード用）、`B: 薙刀式v15 fix版`。
+- 確認：darwin のビルドで生成される `karabiner.json` の中身に、条件が入っていることを確かめる。
