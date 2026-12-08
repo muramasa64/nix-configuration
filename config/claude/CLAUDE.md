@@ -24,6 +24,9 @@
 - The editor is neovim.
 - Frequently used CLI tools: ripgrep (rg), bat, eza, fzf, direnv. Prioritize rg over grep/find.
 - If using a tool that is not installed, it is acceptable to run it using ',' (comma).
+- `python3` resolves to the newer nix (home-manager) one first in PATH. Do not use macOS's `/usr/bin/python3` (3.9).
+  The nix Python refuses a direct `pip install` (externally managed), so never `pip install` globally.
+  When a library is needed, use `uv` (`uv run`, `uv venv`) or the repository's `nix develop`.
 
 # Shell & Paths
 
