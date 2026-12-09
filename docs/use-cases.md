@@ -85,3 +85,13 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 - 利用者は `darwin-rebuild switch` のあと、`nix flake metadata github:...` や substitute で、証明書の警告なしに接続できるようにする。nix コマンドとデーモンのどちらも同じ束を見る。
 - 戻すときは、`darwin-rebuild switch --rollback` か、jj でこの変更を打ち消して `switch` し直す。
 - 旧 root（`aws-ap1.ap1.aurascape.io Aurascape Root`）、keychain への書き込み、`/etc/nix`、nix-daemon の設定は、この段階では扱わない。
+
+## UC12：コミットに SSH 署名をつける
+
+- 利用者の git と jj は、コミットに署名していない。GitHub では Verified にならない。
+- 利用者は、新しい ed25519 鍵（`~/.ssh/github_signing`）を自分で作り、GitHub に Signing key として公開鍵を登録する。パスフレーズは keychain に保存し、管理を増やさない。
+- `darwin-rebuild switch` のあと、`jj git push` のときだけ、自分のまだ署名していないコミットに署名がつく。エージェントの `jj commit` は署名を要求しないので止まらない。
+- `git commit` は既定では署名しない。署名したいときだけ、`git commit -S` を使う。
+- ログインのたびに、keychain の鍵が ssh-agent に載る。利用者は `ssh-add` を手で実行しない。
+- 戻すときは、`darwin-rebuild switch --rollback` か、jj でこの変更を打ち消して `switch` し直す。GitHub の公開鍵は、利用者が設定画面から削除する。
+- 鍵の生成と登録、`allowedSignersFile`（署名の検証）、`~/.ssh` の整理、`github-emu` は、この段階では扱わない。

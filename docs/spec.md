@@ -260,3 +260,14 @@ modules/nixos/desktop-host.nix                 air-nixos の default.nix から�
 - `work` 以外（`test`、`home`、`air-nixos`、`air-nixos-vm`）に `security.pki.certificateFiles` は無い。足さない。
 - 検証：`nix build .#darwinConfigurations.work.system --no-link` が通り、生成される `ca-certificates.crt` の証明書の数が、今の 119 より 1 多いことを確かめる。`switch` はしない。反映後は、`curl --cacert /etc/ssl/certs/ca-certificates.crt https://api.github.com/` が `200` を返し、`nix flake metadata github:... --refresh` に警告が出ないことを確かめる。
 - 保守：Aurascape が root を入れ替えたときは、手で更新する。
+
+## 13. コミット署名（work）
+
+- `hosts/work/home.nix`：署名の設定は work だけに置く。`programs.git` と `programs.jujutsu` は共通モジュールだが、鍵があるのは work だけで、鍵の無いホストで `jj git push` が失敗するのを避けるため。home-manager が、共通モジュールの設定と合成する。
+- 公開鍵のパスは、`config.home.homeDirectory` から `${config.home.homeDirectory}/.ssh/github_signing.pub` と組み立てる。jj の文書（SSH Signing）は `~/.ssh/...pub` も使えると書くが、git と jj の両方で `~` の展開に頼らないよう、絶対パスにする。
+- git：`programs.git.signing` に `format = "ssh"`、`key = <公開鍵のパス>` を置く。`signByDefault` は書かない（既定は `null` で、書くと `commit.gpgSign` と `tag.gpgSign` が出る【確認済み：home-manager の `modules/programs/git.nix`】）。生成される gitconfig に `gpg.format = ssh` と `user.signingKey` が入り、`commit.gpgSign` が無いことを確かめる。鍵が使えないときに `git commit` が失敗するのを避けるため、署名を既定にしない。
+- jj：`programs.jujutsu.settings` に `signing.backend = "ssh"`、`signing.key = <公開鍵のパス>`、`signing.behavior = "drop"`、`revsets.git-sign-on-push = "~signed() & mine()"` を足す（jj 0.47.1 の config の文書で確認した設定名。旧 `git.sign-on-push` は使わない）。作成と書き換えでは署名せず、`jj git push` のときだけ、署名していない自分のコミットに署名する。署名すると commit ID が変わる（change ID は変わらない）。
+- `signing.key` が公開鍵のパスのとき、`ssh-keygen -Y sign` は秘密鍵のファイルではなく、ssh-agent に載った秘密鍵を使う。このため、鍵が ssh-agent に載っている必要がある。
+- ログイン時の鍵の読み込み：`launchd.agents.ssh-add-keychain`（`hosts/work/home.nix`）で、`/usr/bin/ssh-add --apple-load-keychain -q` を `RunAtLoad` で実行する。Apple の `ssh-add` の man は、`--apple-load-keychain` を「keychain に保存したパスフレーズで、鍵を agent に足す」と説明している【確認済み】。ユーザーの launchd の環境には `SSH_AUTH_SOCK`（Apple の `com.openssh.ssh-agent` のソケット）が入っているので、エージェントはそのソケットに鍵を足す【確認済み：`launchctl getenv`】。`/usr/bin/ssh-add` は macOS 標準のものを使う（`--apple-load-keychain` は Apple の `ssh-add` の option のため、絶対パスで指定する）。
+- 範囲外：鍵の生成（`ssh-keygen`）、`ssh-add --apple-use-keychain`、GitHub への公開鍵の登録、`allowedSignersFile`（署名の検証。公開鍵が決まってから、別に書く）、`~/.ssh/config`、`github-emu`。
+- 検証：`nix build .#darwinConfigurations.work.system --no-link` が通り、生成される gitconfig（`gpg.format`、`user.signingkey`、`commit.gpgsign` が無いこと）、jj の `config.toml`（`[signing]`、`[revsets]`）、launchd の plist の中身が意図どおりであることを確かめる。`switch` はしない。
