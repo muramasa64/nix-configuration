@@ -10,11 +10,12 @@
   home.username = username;
   home.homeDirectory = "/Users/${username}";
 
+  programs.gh.enable = true;
+
   home.packages = with pkgs; [
     awscli2
     claude-code
     duckdb
-    gh
     inputs.asana-omnifocus-sync.packages.${pkgs.stdenv.hostPlatform.system}.default
     lemminx
     python3

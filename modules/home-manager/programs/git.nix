@@ -92,6 +92,10 @@
       diff = {
         colorMoved = "default";
       };
+      url."https://github.com/".insteadOf = [
+        "git@github.com:"
+        "ssh://git@github.com/"
+      ];
     };
     ignores = [
       ".DS_Store"

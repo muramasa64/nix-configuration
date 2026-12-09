@@ -69,3 +69,11 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 - 描画が GPU を使えているかを、利用者が `glxinfo -B` で確かめる。
 - VM の Ghostty は VM の OpenGL が 4.1 までなので、ソフトウェア描画で動く。
 - UTM が最前面のときは、Mac の Karabiner が Dvorak などの変換をしない。VM の中の `keyboard.nix` だけが変換するので、キーが二重に変換されない。
+
+## UC10：GitHub への接続を SSH から HTTPS に切り替える
+
+- 利用者の git と jj は、GitHub に SSH（`~/.ssh/github_rsa`）で接続している。`gh` は HTTPS でログイン済みで、トークンは keychain にある。
+- 利用者は `darwin-rebuild switch` のあと、各リポジトリの remote を書き換えなくても、`git@github.com:` と `ssh://git@github.com/` の remote が HTTPS で動くようにする。認証は `gh` のトークンが受け持つ。
+- 取得したトークンは osxkeychain に複製しない。
+- 戻すときは、`darwin-rebuild switch --rollback` か、jj でこの変更を打ち消して `switch` し直す。
+- コミット署名、`~/.ssh` の整理、`github-emu` のサブモジュールは、この段階では扱わない。

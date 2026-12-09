@@ -242,3 +242,11 @@ modules/nixos/desktop-host.nix                 air-nixos の default.nix から�
 - profile `Naginata` にも対応するルール（`Ctrl+H to Delete`、`バッククオートとチルダを割り当てる。`、`Change Option + J/K/L/I to Arrow Keys`、`Remap keys to use Dvorak keyboard layout`、`Change spacebar to left_shift ...`）に同じ条件を追加する。
 - 足さないルール：CapsLock の 2 つ、Microsoft Office 用の 2 つ（もともとアプリを限る）、`Ctrl+M to return`、`Ommit-Nicola-QMK ...`（外付けの専用キーボード用）、`B: 薙刀式v15 fix版`。
 - 確認：darwin のビルドで生成される `karabiner.json` の中身に、条件が入っていることを確かめる。
+
+## 11. GitHub の HTTPS 接続（work）
+
+- `hosts/work/home.nix`：`home.packages` の `gh` を外し、`programs.gh.enable = true;` にする。`gitCredentialHelper` は既定の有効のまま。`programs.gh.hosts` は書かない。`gh` を持つホストは work だけ（`rg` で確認した）。
+- `programs.gh` の `gitCredentialHelper` は、`programs.git.settings.credential."https://github.com".helper` と `"https://gist.github.com"` に `[ "" "<gh>/bin/gh auth git-credential" ]` を出す【確認済み（home-manager の `modules/programs/gh.nix`）】。先頭の空文字は、それまでに集めた helper（nix の git の system 設定 `credential.helper=osxkeychain`）を打ち消す。`gh auth setup-git` と同じ形なので、helper の並びの追加の宣言は要らない。
+- `modules/home-manager/programs/git.nix`：`programs.git.settings` に `url."https://github.com/".insteadOf = [ "git@github.com:" "ssh://git@github.com/" ];` を足す。
+- 検証：`darwin-rebuild build` 相当のビルドで、`~/.config/git/config` の中身（`[url "https://github.com/"]` と `[credential "https://github.com"]`）を確かめる。`switch` はしない。
+- 範囲外：署名、`~/.ssh`、`github-emu`、Aurascape の TLS 検査による証明書の警告。
