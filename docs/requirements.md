@@ -47,6 +47,7 @@
 - **FR-14**：Linux では `nix-update.sh` が flake.lock を更新せず、jj のコミットもしない（jj は取得と作業コピーの移動にだけ使う）。作業コピーにローカルの変更や説明があるとき、または main@origin にないローカルのコミットがあるときは、何も動かさずに止めて知らせる。カーネルが変わる場合は、ビルドに数時間かかる旨と、電源接続、スリープ防止、スワップの注意を表示し、続行の確認を取る。ビルドには `--max-jobs 1 --cores 4` を付ける。
 - **FR-15**：Air の `~/.config/nix-configuration` は jj の colocate で扱う。初回に `jj git init --colocate` と `jj bookmark track main@origin` を実行する。jj の user 設定は home-manager の `programs.jujutsu`（`modules/home-manager/programs/jj.nix`）で入る。
 - **FR-23**：work の Mac で、git と jj の GitHub への接続を HTTPS に切り替える。`url."https://github.com/".insteadOf` で `git@github.com:` と `ssh://git@github.com/` を書き換える。資格情報は `gh` の OAuth（keychain のトークン）とし、git の credential helper に `gh` を使う。osxkeychain への複製は避ける。`programs.gh.hosts` は宣言しない（`gh auth login` が `hosts.yml` に書けなくなるため）。署名、ssh の設定、`github-emu` は変えない。
+- **FR-24**：work の Mac で、nix の CA の束に Aurascape Root R1 を足す。証明書は `config/certs/aurascape-root-r1.pem` に 1 件だけ置き、`hosts/work/default.nix` の `security.pki.certificateFiles` に、Netskope の `nscacert.pem` と並べて加える。`nscacert.pem` と、その行は変えない。旧 root（`aws-ap1.ap1.aurascape.io Aurascape Root`）は足さない。`nix.settings.ssl-cert-file` と `NIX_SSL_CERT_FILE` のパスは変えず、束の中身だけを変える。work 以外のホストには足さない。
 
 ## 非機能要件
 
@@ -68,4 +69,5 @@
 | FR-8、FR-9 | UC3 |
 | FR-10 | UC4 |
 | FR-23 | UC10 |
+| FR-24 | UC11 |
 | FR-11 | UC1、UC7 |

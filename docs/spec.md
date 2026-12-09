@@ -250,3 +250,13 @@ modules/nixos/desktop-host.nix                 air-nixos の default.nix から�
 - `modules/home-manager/programs/git.nix`：`programs.git.settings` に `url."https://github.com/".insteadOf = [ "git@github.com:" "ssh://git@github.com/" ];` を足す。
 - 検証：`darwin-rebuild build` 相当のビルドで、`~/.config/git/config` の中身（`[url "https://github.com/"]` と `[credential "https://github.com"]`）を確かめる。`switch` はしない。
 - 範囲外：署名、`~/.ssh`、`github-emu`、Aurascape の TLS 検査による証明書の警告。
+
+## 12. Aurascape の root 証明書（work）
+
+- `config/certs/aurascape-root-r1.pem`：Aurascape Root R1（自己署名、期限 2050-10-16）を 1 件だけ置く。`/Library/Keychains/System.keychain` から `security find-certificate -c "Aurascape Root R1" -p` で書き出した。SHA-256 は `55:4C:EE:64:7D:87:4F:60:8C:5E:59:2B:DC:DD:40:FA:1F:A4:BA:AF:2A:F3:73:99:57:6A:64:58:21:71:1C:20`【確認済み】。公開の CA 証明書なので、公開リポジトリに置く。
+- `hosts/work/default.nix`：`security.pki.certificateFiles` の `nscacert.pem` の下に `../../config/certs/aurascape-root-r1.pem` を足す。nix-darwin の `modules/security/pki/default.nix` が、これらを Mozilla の cacert のあとに連結して `/etc/ssl/certs/ca-certificates.crt` にする【確認済み】。
+- `nix.settings.ssl-cert-file` と、デーモンの `NIX_SSL_CERT_FILE` は、どちらも `/etc/ssl/certs/ca-certificates.crt` のままにする。パスが同じで中身だけが変わるので、クライアントとデーモンの両方が直る【確認済み】。
+- 足さないもの：旧 root、`keychain-trusted.pem` の直接参照（nix の束にしかない 31 件の root を失う）、Netskope の削除。
+- `work` 以外（`test`、`home`、`air-nixos`、`air-nixos-vm`）に `security.pki.certificateFiles` は無い。足さない。
+- 検証：`nix build .#darwinConfigurations.work.system --no-link` が通り、生成される `ca-certificates.crt` の証明書の数が、今の 119 より 1 多いことを確かめる。`switch` はしない。反映後は、`curl --cacert /etc/ssl/certs/ca-certificates.crt https://api.github.com/` が `200` を返し、`nix flake metadata github:... --refresh` に警告が出ないことを確かめる。
+- 保守：Aurascape が root を入れ替えたときは、手で更新する。

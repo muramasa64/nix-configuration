@@ -6,6 +6,7 @@
 
   security.pki.certificateFiles = [
     ../../config/certs/nscacert.pem
+    ../../config/certs/aurascape-root-r1.pem
   ];
 
   nix.settings = {

@@ -77,3 +77,11 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 - 取得したトークンは osxkeychain に複製しない。
 - 戻すときは、`darwin-rebuild switch --rollback` か、jj でこの変更を打ち消して `switch` し直す。
 - コミット署名、`~/.ssh` の整理、`github-emu` のサブモジュールは、この段階では扱わない。
+
+## UC11：Aurascape 越しの GitHub 接続で nix の証明書の警告を出さない
+
+- work の Mac では、会社の TLS 検査（Aurascape）が GitHub への通信を復号し、Aurascape の証明書で再発行している。
+- nix の CA の束（`/etc/ssl/certs/ca-certificates.crt`）に Aurascape Root R1 が無く、nix で GitHub に接続すると `unable to get local issuer certificate (20)` の警告が出る。
+- 利用者は `darwin-rebuild switch` のあと、`nix flake metadata github:...` や substitute で、証明書の警告なしに接続できるようにする。nix コマンドとデーモンのどちらも同じ束を見る。
+- 戻すときは、`darwin-rebuild switch --rollback` か、jj でこの変更を打ち消して `switch` し直す。
+- 旧 root（`aws-ap1.ap1.aurascape.io Aurascape Root`）、keychain への書き込み、`/etc/nix`、nix-daemon の設定は、この段階では扱わない。
