@@ -6,7 +6,8 @@
   programs.ghostty = {
     enable = true;
     # ghosttyはdarwinでインストールできないので設定だけ管理する
-    package = lib.mkIf pkgs.stdenv.isDarwin pkgs.emptyDirectory;
+    # emptyDirectoryはmeta.mainProgramが無く、home-managerのgetExeが評価で失敗するのでnullにする
+    package = lib.mkIf pkgs.stdenv.isDarwin null;
     enableFishIntegration = true;
     settings = {
       command = "${pkgs.fish}/bin/fish --login --interactive";

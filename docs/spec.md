@@ -271,3 +271,12 @@ modules/nixos/desktop-host.nix                 air-nixos の default.nix から�
 - ログイン時の鍵の読み込み：`launchd.agents.ssh-add-keychain`（`hosts/work/home.nix`）で、`/usr/bin/ssh-add --apple-load-keychain -q` を `RunAtLoad` で実行する。Apple の `ssh-add` の man は、`--apple-load-keychain` を「keychain に保存したパスフレーズで、鍵を agent に足す」と説明している【確認済み】。ユーザーの launchd の環境には `SSH_AUTH_SOCK`（Apple の `com.openssh.ssh-agent` のソケット）が入っているので、エージェントはそのソケットに鍵を足す【確認済み：`launchctl getenv`】。`/usr/bin/ssh-add` は macOS 標準のものを使う（`--apple-load-keychain` は Apple の `ssh-add` の option のため、絶対パスで指定する）。
 - 範囲外：鍵の生成（`ssh-keygen`）、`ssh-add --apple-use-keychain`、GitHub への公開鍵の登録、`allowedSignersFile`（署名の検証。公開鍵が決まってから、別に書く）、`~/.ssh/config`、`github-emu`。
 - 検証：`nix build .#darwinConfigurations.work.system --no-link` が通り、生成される gitconfig（`gpg.format`、`user.signingkey`、`commit.gpgsign` が無いこと）、jj の `config.toml`（`[signing]`、`[revsets]`）、launchd の plist の中身が意図どおりであることを確かめる。`switch` はしない。
+
+## 14. ghostty のパッケージ指定（darwin）
+
+- 原因：home-manager 24e60be（`modules/programs/ghostty.nix`）は、`xdg.configFile."ghostty/config".onChange` に `lib.mkIf (cfg.package != null) "${lib.getExe cfg.package} +validate-config ..."` を入れる。`modules/home-manager/programs/ghostty.nix` は `programs.ghostty.package` を `pkgs.emptyDirectory` にしているが、これに `meta.mainProgram` が無く、今の nixpkgs の `lib.getExe` が評価で例外を出す【確認済み：`nix eval` で再現】。`lib.mkForce ""` で `onChange` を上書きしても、モジュールシステムが優先度を調べるときに `mkIf` の中身の文字列を評価するので、例外は避けられない。
+- 直前の 3 コミット（HTTPS、Aurascape、SSH 署名）は関係ない。きっかけは、未コミットの `flake.lock` の更新（home-manager 8eb1f6c → 24e60be、nixpkgs 9166c1c → 9215894）である。
+- `modules/home-manager/programs/ghostty.nix`：darwin の `programs.ghostty.package` を `null` にする（`lib.mkIf pkgs.stdenv.isDarwin null`）。home-manager の `package` のオプションの説明が、ghostty が使えないプラットフォームでは `null` にするよう書いている【確認済み】。`null` のとき、`getExe` を含む `onChange`、`home.packages`、`bat` と `vim` の構文、systemd、D-Bus は、すべて `cfg.package != null` で無効になる【確認済み】。
+- `onChange` の `lib.mkForce ""` は変えない。Linux（`air-nixos`、`air-nixos-vm`）の `onChange` と `drvPath` を変えないため。darwin では `package` が `null` で、`mkIf` の中身の文字列が評価されなくなるので、`mkForce` が残っても例外は出ない。
+- 設定ファイル（`xdg.configFile."ghostty/config"`）の中身は変わらない。
+- 検証：`nix eval` で `onChange` が評価でき、`darwin-rebuild build --flake .#work` が通る。生成される `ghostty/config` が修正の前後で同じであることを確かめる。`switch` はしない。

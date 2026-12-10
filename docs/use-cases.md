@@ -95,3 +95,11 @@ MacBook Air M1（JIS キーボード、ホスト名 `test`）に NixOS（nixos-a
 - ログインのたびに、keychain の鍵が ssh-agent に載る。利用者は `ssh-add` を手で実行しない。
 - 戻すときは、`darwin-rebuild switch --rollback` か、jj でこの変更を打ち消して `switch` し直す。GitHub の公開鍵は、利用者が設定画面から削除する。
 - 鍵の生成と登録、`allowedSignersFile`（署名の検証）、`~/.ssh` の整理、`github-emu` は、この段階では扱わない。
+
+## UC13：home-manager を更新しても ghostty の設定でビルドが止まらない
+
+- Mac の 3 ホストでは、ghostty は Homebrew の cask で入れ、home-manager は設定ファイル（`~/.config/ghostty/config`）だけを管理している。
+- `nix flake update` で home-manager が上がったあと、`darwin-rebuild switch` の評価が `getExe: Package empty-directory does not have the meta.mainProgram attribute` で止まった。
+- 利用者は、home-manager を更新したあとも、`darwin-rebuild switch` が評価のエラーなしに通り、ghostty の設定ファイルが今までと同じ内容で配られるようにする。
+- 戻すときは、jj でこの変更を打ち消す。ただし、打ち消すと上のエラーが戻る。
+- ghostty を nix で入れること、設定の中身の変更、Linux（`air-nixos`、`air-nixos-vm`）の ghostty は、この段階では扱わない。
