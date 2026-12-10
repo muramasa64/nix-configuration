@@ -80,7 +80,8 @@
     "timeline@claude-timeline": true,
     "lua-lsp@claude-plugins-official": true,
     "yomiyasu@yomiyasu": true,
-    "imozuru@imozuru": true
+    "imozuru@imozuru": true,
+    "work-inbox@skills-dir": false
   },
   "extraKnownMarketplaces": {
     "adhd-report": {
